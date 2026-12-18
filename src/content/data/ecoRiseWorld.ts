@@ -10,6 +10,9 @@ import {
   type GlobalBiomeTeaser,
   type GuardianAvatarConfig,
   type GuardianBackpackId,
+  type GuardianCharacterModel,
+  type GuardianCloakColorId,
+  type GuardianEquipmentId,
   type GuardianHairColorId,
   type GuardianHairstyleId,
   type GuardianHatId,
@@ -194,13 +197,110 @@ export const GUARDIAN_BACKPACKS: ReadonlyArray<{
   { id: 'binoculars_pack', label: 'Wildlife Spotter Pack' },
 ];
 
+export const GUARDIAN_CLOAK_COLORS: ReadonlyArray<{
+  readonly id: GuardianCloakColorId;
+  readonly label: string;
+  readonly fillHex: number;
+  readonly cssHex: string;
+}> = [
+  { id: 'forest_moss', label: 'Forest Moss', fillHex: 0x4c7140, cssHex: '#4c7140' },
+  { id: 'emerald_pine', label: 'Emerald Pine', fillHex: 0x265d45, cssHex: '#265d45' },
+  { id: 'autumn_fern', label: 'Autumn Fern', fillHex: 0x8f5b2c, cssHex: '#8f5b2c' },
+  { id: 'twilight_sage', label: 'Twilight Sage', fillHex: 0x3b6064, cssHex: '#3b6064' },
+];
+
+export const GUARDIAN_EQUIPMENT_OPTIONS: ReadonlyArray<{
+  readonly id: GuardianEquipmentId;
+  readonly label: string;
+  readonly description: string;
+}> = [
+  {
+    id: 'signature',
+    label: 'Signature Ranger Gear',
+    description: 'Woodland Bow & Quiver (Elara) or Emerald Forest Staff (Rowan)',
+  },
+  {
+    id: 'water_flask',
+    label: 'Spring Watering Can',
+    description: 'Handy watering vessel for tending young saplings',
+  },
+  {
+    id: 'lantern_kit',
+    label: 'Firefly Trail Lantern',
+    description: 'Warm woodland lantern for deep-forest exploration',
+  },
+  {
+    id: 'none',
+    label: 'Hands Free',
+    description: 'Light exploration kit with no handheld equipment',
+  },
+];
+
+export interface GuardianCharacterPreset {
+  readonly id: GuardianCharacterModel;
+  readonly displayName: string;
+  readonly title: string;
+  readonly description: string;
+  readonly signatureGearLabel: string;
+  readonly modelPath: string;
+  readonly defaultAvatar: GuardianAvatarConfig;
+}
+
+export const GUARDIAN_CHARACTER_PRESETS: readonly GuardianCharacterPreset[] = [
+  {
+    id: 'girl',
+    displayName: 'Elara',
+    title: 'Girl Forest Guardian',
+    description:
+      'Keen-eyed woodland scout with braided golden hair, hooded forest cloak, and her signature curved woodland bow & quiver.',
+    signatureGearLabel: 'Woodland Bow & Quiver',
+    modelPath: '/assets/guardian/models/guardian_girl.glb',
+    defaultAvatar: {
+      characterModel: 'girl',
+      name: 'Elara',
+      skinTone: 'warm_peach',
+      hairstyle: 'ranger_braid',
+      hairColor: 'golden',
+      cloakColor: 'forest_moss',
+      outfit: 'moss_vest',
+      hat: 'none',
+      equipment: 'signature',
+      backpack: 'field_pack',
+    },
+  },
+  {
+    id: 'boy',
+    displayName: 'Rowan',
+    title: 'Boy Forest Guardian',
+    description:
+      'Resourceful grove keeper with tousled dark-brown hair, hooded moss cloak, and a gnarled forest staff with an emerald crystal.',
+    signatureGearLabel: 'Emerald Forest Staff',
+    modelPath: '/assets/guardian/models/guardian_boy.glb',
+    defaultAvatar: {
+      characterModel: 'boy',
+      name: 'Rowan',
+      skinTone: 'golden_tan',
+      hairstyle: 'wavy_bob',
+      hairColor: 'chestnut',
+      cloakColor: 'forest_moss',
+      outfit: 'moss_vest',
+      hat: 'none',
+      equipment: 'signature',
+      backpack: 'field_pack',
+    },
+  },
+];
+
 export const DEFAULT_GUARDIAN_AVATAR: GuardianAvatarConfig = {
-  name: 'Forest Guardian',
-  skinTone: 'golden_tan',
-  hairstyle: 'wavy_bob',
-  hairColor: 'chestnut',
+  characterModel: 'girl',
+  name: 'Elara',
+  skinTone: 'warm_peach',
+  hairstyle: 'ranger_braid',
+  hairColor: 'golden',
+  cloakColor: 'forest_moss',
   outfit: 'moss_vest',
-  hat: 'ranger_brim',
+  hat: 'none',
+  equipment: 'signature',
   backpack: 'field_pack',
 };
 

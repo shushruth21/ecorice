@@ -2,12 +2,13 @@ import { useEffect } from 'react';
 import { useEcoRiseStore } from '../store/ecoRiseStore';
 import { EcoRiseEntryScreen } from '../ui/ecorise/EcoRiseEntryScreen';
 import { EcoRiseWorldShell } from '../ui/ecorise/EcoRiseWorldShell';
+import { GuardianOnboardingFlow } from '../ui/ecorise/GuardianOnboardingFlow';
 
 /**
- * Unified EcoRise Application Entry Point (Batch 1 — One Game, One Engine).
+ * Unified EcoRise Application Entry Point (One Game, One Engine).
  *
- * - Default route `/` loads EcoRise directly (clean entry screen -> full-bleed 2.5D landscape forest).
- * - Legacy `?preview=guardian` query bookmarks smoothly enter EcoRise without maintaining two competing games.
+ * - Default route `/` loads EcoRise directly (entry screen -> 3-step first-time Guardian onboarding -> 2.5D/3D landscape forest).
+ * - Returning players with an existing save enter the forest directly without re-running onboarding.
  * - Detects legacy Canopy Keepers saves on bootstrap and surfaces safe non-destructive migration choice.
  */
 export function App() {
@@ -20,6 +21,10 @@ export function App() {
 
   if (screen === 'entry') {
     return <EcoRiseEntryScreen />;
+  }
+
+  if (screen === 'onboarding') {
+    return <GuardianOnboardingFlow />;
   }
 
   return <EcoRiseWorldShell />;

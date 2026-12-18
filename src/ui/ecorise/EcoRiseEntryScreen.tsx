@@ -11,10 +11,12 @@ import { EcoRiseLogo } from './EcoRiseLogo';
  */
 export function EcoRiseEntryScreen() {
   const hasNormalSave = useEcoRiseStore((s) => s.hasNormalSave);
+  const hasCompletedIntro = useEcoRiseStore((s) => s.gameState.hasCompletedIntro);
   const legacyMigration = useEcoRiseStore((s) => s.legacyMigration);
   const lastPersistenceNotice = useEcoRiseStore((s) => s.lastPersistenceNotice);
   const plantedCount = useEcoRiseStore((s) => s.gameState.plantedTrees.length);
   const treelings = useEcoRiseStore((s) => s.gameState.treelings);
+  const startOnboarding = useEcoRiseStore((s) => s.startOnboarding);
   const startOrContinueGame = useEcoRiseStore((s) => s.startOrContinueGame);
   const chooseLegacyMigration = useEcoRiseStore((s) => s.chooseLegacyMigration);
   const chooseFreshStart = useEcoRiseStore((s) => s.chooseFreshStart);
@@ -114,7 +116,11 @@ export function EcoRiseEntryScreen() {
             <button
               type="button"
               className="btn btn-primary ecorise-entry-cta"
-              onClick={() => startOrContinueGame()}
+              onClick={() =>
+                hasNormalSave || hasCompletedIntro
+                  ? startOrContinueGame()
+                  : startOnboarding()
+              }
               data-testid="entry-play-btn"
             >
               {hasNormalSave ? 'Continue Forest' : 'Play EcoRise'}

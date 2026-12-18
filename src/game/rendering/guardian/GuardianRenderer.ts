@@ -44,12 +44,14 @@ export function renderForestGuardian(
   const shirtHex = outfit?.shirtHex ?? 0xf4ebd9;
   const accentHex = outfit?.accentHex ?? 0xe9a825;
 
-  const walkCycle = reaction === 'walk' && !reducedMotion ? Math.sin(timeSec * 12) : 0;
+  const isStriding = reaction === 'walk' || reaction === 'run';
+  const strideSpeed = reaction === 'run' ? 16 : 12;
+  const walkCycle = isStriding && !reducedMotion ? Math.sin(timeSec * strideSpeed) : 0;
   const hopY =
     reaction === 'celebrate' && !reducedMotion
       ? -Math.abs(Math.sin(timeSec * 7.5)) * 10
-      : reaction === 'walk' && !reducedMotion
-        ? -Math.abs(walkCycle) * 3.5
+      : isStriding && !reducedMotion
+        ? -Math.abs(walkCycle) * (reaction === 'run' ? 5 : 3.5)
         : reducedMotion
           ? 0
           : Math.sin(timeSec * 2.5) * 1.4;

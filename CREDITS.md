@@ -12,10 +12,12 @@ All assets currently shipped in **EcoRise** (formerly _Canopy Keepers_) are **10
   - Original Cedar Timber **Ranger Outpost** (damaged & restored states)
   - Original **EcoRise Seed Nursery** market stand
   - Original **Mossy Stone Spring Well** prop
-  - Original **White Oak**, **Serviceberry**, and canopy variant sprites
+  - Original **White Oak**, **Serviceberry**, **Evergreen Pine**, **Paper Birch**, **Woodland Undergrowth**, and **Mossy Fallen Log** sprites
   - Original **Eastern Box Turtle** (_Terrapene carolina_) and **Red Wolf** (_Canis rufus_) sprites
+- **Original 3D Rigged Guardian Models (`public/assets/guardian/models/guardian_girl.glb`, `public/assets/guardian/models/guardian_boy.glb`, `scripts/buildGuardianModels.mjs`)**:
+  - Original skeletal-rigged glTF 2.0 binary (`.glb`) Boy and Girl Forest Guardian models with 18-bone `Skeleton`/`SkinnedMesh` rigs and 6 skeletal animation clips (`idle`, `walk`, `run`, `plant`, `water`, `interact`), rendered via `src/game/characters/Guardian3DController.ts` with drop-in compatibility for future artist-sculpted `.glb` replacements.
 - **Procedural 2.5D Fallback & Dynamic Effects (`src/game/rendering/`)**:
-  - Original TypeScript/Phaser Graphics modules for ecological soil plots, split-rail fences, stumps, litter, water-drop icons, pooled ambient fireflies, falling leaves, soil puffs, water droplets, and touch ripples.
+  - Original TypeScript/Phaser Graphics modules for ecological soil plots, dense multi-layer progressive forest flora (`ForestEcosystemDecor.ts`), natural dynamic flowing water with cascades and reflections (`NaturalWaterSystem.ts`), split-rail fences, stumps, litter, water-drop icons, pooled ambient fireflies, falling leaves, soil puffs, water droplets, and touch ripples.
 
 ---
 

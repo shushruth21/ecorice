@@ -61,7 +61,7 @@ import {
   type TriviaRewardBreakdown,
 } from '../simulation/trivia/natureTrivia';
 
-export type EcoRiseScreen = 'entry' | 'world';
+export type EcoRiseScreen = 'entry' | 'onboarding' | 'world';
 
 export type EcoRiseModalId =
   | 'none'
@@ -84,7 +84,7 @@ export type EcoRiseTool =
   | { readonly kind: 'plant'; readonly speciesId: EcoRiseSpeciesId };
 
 export type GuardianReactionKind =
-  'idle' | 'walk' | 'water' | 'dig' | 'plant' | 'celebrate' | 'alert';
+  'idle' | 'walk' | 'run' | 'water' | 'dig' | 'plant' | 'celebrate' | 'alert';
 
 export interface ActiveRangerAlert {
   readonly threatKind: EcoRiseThreatKind;
@@ -167,6 +167,11 @@ export interface EcoRiseStoreState {
 
   // Lifecycle & persistence actions
   readonly bootstrap: (nowMs?: number) => void;
+  readonly startOnboarding: () => void;
+  readonly completeGuardianOnboarding: (
+    avatar: GuardianAvatarConfig,
+    nowMs?: number,
+  ) => void;
   readonly startOrContinueGame: (nowMs?: number) => void;
   readonly chooseLegacyMigration: (source: LegacySaveSource, nowMs?: number) => boolean;
   readonly chooseFreshStart: (nowMs?: number) => boolean;
@@ -441,6 +446,43 @@ export const useEcoRiseStore = create<EcoRiseStoreState>()(
       });
     },
 
+    startOnboarding: () => {
+      set({
+        screen: 'onboarding',
+        activeModal: 'none',
+      });
+    },
+
+    completeGuardianOnboarding: (avatar, nowMs = Date.now()) => {
+      const state = get();
+      const updated = updateEcoRiseAvatar(state.gameState, avatar, nowMs);
+      const baseState = updated.ok ? updated.state : state.gameState;
+      const hydrated = hydrateEcoRiseState(
+        baseState,
+        catalog,
+        nowMs,
+        state.growthSpeedMultiplier,
+      );
+      const nextState: EcoRiseGameState = {
+        ...hydrated.state,
+        hasCompletedIntro: true,
+      };
+      const notice = persistForMode(state.mode, nextState, nowMs);
+      set({
+        gameState: nextState,
+        hasNormalSave: state.mode === 'normal' ? true : state.hasNormalSave,
+        screen: 'world',
+        activeModal: 'none',
+        guardianReaction: 'celebrate',
+        guardianReactionNonce: state.guardianReactionNonce + 1,
+        lastPersistenceNotice: notice,
+        statusToast: nextToast(
+          'success',
+          `Welcome to Whispering Woods, ${nextState.avatar.name}! Tap any clearing to plant, water, or shovel.`,
+        ),
+      });
+    },
+
     startOrContinueGame: (nowMs = Date.now()) => {
       const state = get();
       const hydrated = hydrateEcoRiseState(
@@ -626,12 +668,11 @@ export const useEcoRiseStore = create<EcoRiseStoreState>()(
         return;
       }
       normalRepository.clear();
-      const fresh = createInitialEcoRiseState(catalog, nowMs, state.gameState.avatar);
-      const nextState: EcoRiseGameState = { ...fresh, hasCompletedIntro: true };
-      const notice = persistForMode('normal', nextState, nowMs);
+      const fresh = createInitialEcoRiseState(catalog, nowMs, DEFAULT_GUARDIAN_AVATAR);
       set({
-        gameState: nextState,
-        hasNormalSave: true,
+        gameState: fresh,
+        hasNormalSave: false,
+        screen: 'entry',
         selectedSpaceId: null,
         inspectedAnimalId: null,
         activeModal: 'none',
@@ -642,8 +683,11 @@ export const useEcoRiseStore = create<EcoRiseStoreState>()(
         guardianWorldX: INITIAL_GUARDIAN_WORLD_X,
         guardianWorldY: INITIAL_GUARDIAN_WORLD_Y,
         activeZoneId: 'forest_edge',
-        lastPersistenceNotice: notice,
-        statusToast: nextToast('info', 'Your EcoRise forest has been reset cleanly.'),
+        lastPersistenceNotice: null,
+        statusToast: nextToast(
+          'info',
+          'Your EcoRise forest has been reset cleanly. Choose your Forest Guardian to begin anew!',
+        ),
       });
     },
 

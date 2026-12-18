@@ -19,10 +19,20 @@ import {
 } from '../../store/ecoRiseStore';
 import { ECORISE_ASSET_MANIFEST } from '../assets/guardianAssetManifest';
 import {
+  Guardian3DController,
+  mapReactionToClip,
+} from '../characters/Guardian3DController';
+import {
   computeAnimalPositions,
   renderAnimals,
   type RenderedAnimalPosition,
 } from '../rendering/guardian/AnimalRenderer';
+import {
+  drawForestGroundDetails,
+  generateForestEcosystemLayout,
+  type DecorativeFloraNode,
+  type ForestEcosystemLayout,
+} from '../rendering/guardian/ForestEcosystemDecor';
 import { renderForestGuardian } from '../rendering/guardian/GuardianRenderer';
 import {
   drawDynamicWaterShimmer,
@@ -88,10 +98,28 @@ export class EcoRiseWorldScene extends Phaser.Scene {
   private fxGraphics?: Phaser.GameObjects.Graphics;
 
   private zonePlaques: Phaser.GameObjects.Text[] = [];
+  private forestLayout: ForestEcosystemLayout | null = null;
+  private decorativeSprites: Array<{
+    readonly node: DecorativeFloraNode;
+    readonly sprite: Phaser.GameObjects.Image;
+  }> = [];
   private treeSprites: Map<string, Phaser.GameObjects.Image> = new Map();
   private countdownLabels: Map<string, Phaser.GameObjects.Text> = new Map();
   private careCountLabels: Map<string, Phaser.GameObjects.Text> = new Map();
   private treeBounceScales: Map<string, number> = new Map();
+
+  // Live 3D Guardian GLB -> Phaser CanvasTexture bridge
+  private guardian3dCanvas: HTMLCanvasElement | null = null;
+  private guardian3dController: Guardian3DController | null = null;
+  private guardian3dTexture: Phaser.Textures.CanvasTexture | null = null;
+  private guardian3dImg?: Phaser.GameObjects.Image;
+  private guardian3dReady = false;
+  private lastAvatarRef:
+    ReturnType<typeof useEcoRiseStore.getState>['gameState']['avatar'] | null = null;
+  private last3dTickTimeSec = -1;
+  private last3dClip = '';
+  private last3dReducedMotion = false;
+  private guardian3dDirty = true;
 
   private currentAnimalPositions: RenderedAnimalPosition[] = [];
   private gesture: PointerGestureState = createIdleGesture();
@@ -182,6 +210,26 @@ export class EcoRiseWorldScene extends Phaser.Scene {
     this.waterShimmerGraphics = this.add.graphics().setDepth(5);
     this.shadowGraphics = this.add.graphics().setDepth(6);
     this.plotGraphics = this.add.graphics().setDepth(9);
+
+    // 2b. Dense Multi-Layer Progressive Forest Ecosystem (depth-sorted, viewport-culled)
+    this.forestLayout = generateForestEcosystemLayout(this.catalog);
+    this.decorativeSprites = [];
+    for (const node of this.forestLayout.flora) {
+      if (!this.textures.exists(node.textureKey)) continue;
+      const originY = node.kind === 'tree' ? 0.9 : 0.82;
+      const img = this.add
+        .image(node.x, node.y, node.textureKey)
+        .setOrigin(0.5, originY)
+        .setScale(node.scaleX, node.scaleY)
+        .setFlipX(node.flipX)
+        .setTint(node.tint)
+        .setDepth(Math.round(node.y))
+        .setVisible(false);
+      this.decorativeSprites.push({ node, sprite: img });
+    }
+
+    // 2c. Live 3D Rigged Guardian GLB Bridge (offscreen WebGL -> Phaser CanvasTexture)
+    this.initGuardian3DBridge(initialState);
 
     // 3. Static Woodland Buildings & Props in Forest Edge
     this.nurseryImg = this.add
@@ -394,6 +442,8 @@ export class EcoRiseWorldScene extends Phaser.Scene {
       if (Math.abs(dx) > 4) {
         this.guardianFacingDir = dx >= 0 ? 1 : -1;
       }
+      this.guardian3dController?.setFacingVector(dx, dy);
+      this.guardian3dDirty = true;
       return;
     }
 
@@ -710,8 +760,75 @@ export class EcoRiseWorldScene extends Phaser.Scene {
     }
   }
 
+  private initGuardian3DBridge(
+    initialState: ReturnType<typeof useEcoRiseStore.getState>,
+  ): void {
+    this.guardian3dReady = false;
+    this.lastAvatarRef = initialState.gameState.avatar;
+    this.last3dTickTimeSec = -1;
+    this.last3dClip = '';
+    this.last3dReducedMotion = this.isReducedMotion(initialState.reducedMotionOverride);
+    this.guardian3dDirty = true;
+    if (typeof document === 'undefined') return;
+
+    const texKey = 'guardian_3d_live';
+    if (this.textures.exists(texKey)) {
+      this.textures.remove(texKey);
+    }
+
+    const offscreen = document.createElement('canvas');
+    offscreen.width = 256;
+    offscreen.height = 256;
+    this.guardian3dCanvas = offscreen;
+
+    const controller = new Guardian3DController({
+      canvas: offscreen,
+      width: 256,
+      height: 256,
+      mode: 'isometric',
+      initialAvatar: initialState.gameState.avatar,
+      reducedMotion: this.last3dReducedMotion,
+      onReady: () => {
+        if (this.isCleanedUp) return;
+        this.guardian3dReady = true;
+        this.guardian3dDirty = true;
+        this.renderFrame();
+      },
+      onError: () => {
+        this.guardian3dReady = false;
+      },
+    });
+
+    if (!controller.webglAvailable) {
+      controller.dispose();
+      this.guardian3dCanvas = null;
+      this.guardian3dController = null;
+      return;
+    }
+
+    this.guardian3dController = controller;
+    const canvasTex = this.textures.createCanvas(texKey, 256, 256);
+    if (!canvasTex) {
+      controller.dispose();
+      this.guardian3dController = null;
+      this.guardian3dCanvas = null;
+      return;
+    }
+    this.guardian3dTexture = canvasTex;
+    this.guardian3dImg = this.add
+      .image(this.guardianVisualX, this.guardianVisualY + 4, texKey)
+      .setOrigin(0.5, 0.88)
+      .setDisplaySize(134, 134)
+      .setDepth(Math.round(this.guardianVisualY) + 18)
+      .setVisible(false);
+  }
+
   private getTreeTextureAndTint(speciesId: EcoRiseSpeciesId): {
-    key: 'tree_serviceberry' | 'tree_white_oak';
+    key:
+      | 'tree_serviceberry'
+      | 'tree_white_oak'
+      | 'tree_autumn_birch'
+      | 'tree_evergreen_pine';
     tint: number;
     widthMult: number;
     heightMult: number;
@@ -726,9 +843,9 @@ export class EcoRiseWorldScene extends Phaser.Scene {
         };
       case 'paper_birch':
         return {
-          key: 'tree_white_oak',
-          tint: 0xeaffc2,
-          widthMult: 0.82,
+          key: 'tree_autumn_birch',
+          tint: 0xffffff,
+          widthMult: 0.96,
           heightMult: 1.04,
         };
       case 'white_oak':
@@ -754,10 +871,10 @@ export class EcoRiseWorldScene extends Phaser.Scene {
         };
       case 'eastern_red_cedar':
         return {
-          key: 'tree_white_oak',
-          tint: 0x9ce2cc,
-          widthMult: 0.78,
-          heightMult: 1.14,
+          key: 'tree_evergreen_pine',
+          tint: 0xdff7ec,
+          widthMult: 0.88,
+          heightMult: 1.08,
         };
       case 'american_chestnut':
         return {
@@ -768,10 +885,10 @@ export class EcoRiseWorldScene extends Phaser.Scene {
         };
       case 'eastern_hemlock':
         return {
-          key: 'tree_serviceberry',
-          tint: 0xbefae2,
-          widthMult: 1.12,
-          heightMult: 1.22,
+          key: 'tree_evergreen_pine',
+          tint: 0xe6fff3,
+          widthMult: 1.06,
+          heightMult: 1.18,
         };
     }
   }
@@ -848,6 +965,13 @@ export class EcoRiseWorldScene extends Phaser.Scene {
         outpostRestored: showRestoredOutpost,
         zones: this.catalog.zones,
       });
+      if (this.forestLayout) {
+        drawForestGroundDetails(
+          this.staticWorldGraphics,
+          this.forestLayout,
+          metrics.lushness,
+        );
+      }
     }
 
     // Lightweight animated water shimmer only
@@ -870,12 +994,56 @@ export class EcoRiseWorldScene extends Phaser.Scene {
       }
     }
 
-    // 4. Contact shadows beneath buildings & props
+    // 4. Contact shadows beneath buildings, props & viewport-culled dense forest flora
     this.shadowGraphics.clear();
     this.shadowGraphics.fillStyle(0x142416, 0.28);
     this.shadowGraphics.fillEllipse(NURSERY_POS.x + 5, NURSERY_POS.y - 4, 140, 48);
     this.shadowGraphics.fillEllipse(OUTPOST_POS.x + 6, OUTPOST_POS.y - 4, 194, 64);
     this.shadowGraphics.fillEllipse(WELL_POS.x + 3, WELL_POS.y - 2, 74, 28);
+
+    const cullPadX = 240;
+    const cullPadY = 300;
+    const minVisX = view.x - cullPadX;
+    const maxVisX = view.right + cullPadX;
+    const minVisY = view.y - cullPadY;
+    const maxVisY = view.bottom + cullPadY;
+
+    for (const item of this.decorativeSprites) {
+      const { node, sprite } = item;
+      const unlockedByRestoration = metrics.lushness >= node.minLushness;
+      const inView =
+        unlockedByRestoration &&
+        node.x >= minVisX &&
+        node.x <= maxVisX &&
+        node.y >= minVisY &&
+        node.y <= maxVisY;
+
+      if (!inView) {
+        if (sprite.visible) sprite.setVisible(false);
+        continue;
+      }
+
+      if (!sprite.visible) sprite.setVisible(true);
+
+      // Gentle canopy fullness growth as forest heals!
+      const lushGrow = node.kind === 'tree' ? 0.92 + metrics.lushness * 0.16 : 1;
+      const sway =
+        reduced || node.kind === 'fallen_log'
+          ? 0
+          : Math.sin(this.timeSec * 1.4 + node.x * 0.015 + node.y * 0.01) * 0.012;
+      sprite.setScale(
+        node.scaleX * lushGrow * (1 + sway),
+        node.scaleY * lushGrow * (1 - sway * 0.5),
+      );
+
+      this.shadowGraphics.fillStyle(0x112014, node.kind === 'tree' ? 0.27 : 0.2);
+      this.shadowGraphics.fillEllipse(
+        node.x + 6,
+        node.y + 4,
+        node.shadowRadiusX * lushGrow,
+        node.shadowRadiusY * lushGrow,
+      );
+    }
 
     // 5. All 60 organic woodland spaces
     this.plotGraphics.clear();
@@ -1075,27 +1243,91 @@ export class EcoRiseWorldScene extends Phaser.Scene {
     this.actorGraphics.clear();
     renderAnimals(this.actorGraphics, vectorAnimals, this.timeSec, reduced);
 
-    const isMoving =
-      Math.hypot(
-        freshState.guardianWorldX - this.guardianVisualX,
-        freshState.guardianWorldY - this.guardianVisualY,
-      ) > 8;
+    const moveDist = Math.hypot(
+      freshState.guardianWorldX - this.guardianVisualX,
+      freshState.guardianWorldY - this.guardianVisualY,
+    );
+    const isMoving = moveDist > 8;
     const effectiveReaction: GuardianReactionKind =
       freshState.threatPhase === 'warning'
         ? 'alert'
         : isMoving
-          ? 'walk'
+          ? moveDist > 165
+            ? 'run'
+            : 'walk'
           : this.activeReaction;
 
-    renderForestGuardian(this.actorGraphics, {
-      x: this.guardianVisualX,
-      y: this.guardianVisualY,
-      avatar: freshState.gameState.avatar,
-      reaction: effectiveReaction,
-      facingDir: this.guardianFacingDir,
-      timeSec: this.timeSec,
-      reducedMotion: reduced,
-    });
+    // Live 3D Rigged Guardian (Three.js GLB -> Phaser CanvasTexture) with automatic 2.5D fallback
+    if (
+      this.guardian3dController &&
+      this.guardian3dCanvas &&
+      this.guardian3dTexture &&
+      this.guardian3dImg &&
+      this.guardian3dReady
+    ) {
+      let needsBlit = this.guardian3dDirty;
+      if (freshState.gameState.avatar !== this.lastAvatarRef) {
+        this.lastAvatarRef = freshState.gameState.avatar;
+        this.guardian3dController.updateAvatar(freshState.gameState.avatar);
+        needsBlit = true;
+      }
+      if (reduced !== this.last3dReducedMotion) {
+        this.last3dReducedMotion = reduced;
+        this.guardian3dController.setReducedMotion(reduced);
+        needsBlit = true;
+      }
+      const nextClip = mapReactionToClip(effectiveReaction);
+      if (nextClip !== this.last3dClip) {
+        this.last3dClip = nextClip;
+        this.guardian3dController.playClip(nextClip);
+        needsBlit = true;
+      }
+
+      // Advance & blit ONLY on real animTimer ticks (dt > 0) or dirty state changes —
+      // NEVER re-read WebGL or accelerate skeletal playback during pointermove/panning!
+      const rawDt =
+        this.last3dTickTimeSec < 0 ? 0.016 : this.timeSec - this.last3dTickTimeSec;
+      if (rawDt > 0 && !reduced) {
+        this.last3dTickTimeSec = this.timeSec;
+        this.guardian3dController.renderFrame(rawDt);
+        needsBlit = true;
+      } else if (needsBlit) {
+        this.last3dTickTimeSec = this.timeSec;
+        this.guardian3dController.renderFrame(0);
+      }
+
+      if (needsBlit) {
+        this.guardian3dDirty = false;
+        const ctx = this.guardian3dTexture.context;
+        ctx.clearRect(0, 0, 256, 256);
+        ctx.drawImage(this.guardian3dCanvas, 0, 0, 256, 256);
+        this.guardian3dTexture.refresh();
+      }
+
+      this.shadowGraphics.fillStyle(0x132215, 0.34);
+      this.shadowGraphics.fillEllipse(
+        this.guardianVisualX + 2,
+        this.guardianVisualY + 5,
+        44,
+        18,
+      );
+
+      this.guardian3dImg
+        .setPosition(this.guardianVisualX, this.guardianVisualY + 8)
+        .setDepth(Math.round(this.guardianVisualY) + 18)
+        .setVisible(true);
+    } else {
+      this.guardian3dImg?.setVisible(false);
+      renderForestGuardian(this.actorGraphics, {
+        x: this.guardianVisualX,
+        y: this.guardianVisualY,
+        avatar: freshState.gameState.avatar,
+        reaction: effectiveReaction,
+        facingDir: this.guardianFacingDir,
+        timeSec: this.timeSec,
+        reducedMotion: reduced,
+      });
+    }
 
     if (freshState.activeAlert) {
       const alertZone = this.catalog.zonesById[freshState.activeAlert.zoneId];
@@ -1162,6 +1394,26 @@ export class EcoRiseWorldScene extends Phaser.Scene {
 
     this.scale.off(Phaser.Scale.Events.RESIZE, this.handleResize, this);
     this.tweens.killAll();
+
+    for (const item of this.decorativeSprites) item.sprite.destroy();
+    this.decorativeSprites = [];
+
+    if (this.guardian3dController) {
+      this.guardian3dController.dispose();
+      this.guardian3dController = null;
+    }
+    this.guardian3dCanvas = null;
+    this.guardian3dReady = false;
+    if (this.guardian3dImg) {
+      this.guardian3dImg.destroy();
+      this.guardian3dImg = undefined;
+    }
+    if (this.guardian3dTexture) {
+      if (this.textures.exists('guardian_3d_live')) {
+        this.textures.remove('guardian_3d_live');
+      }
+      this.guardian3dTexture = null;
+    }
 
     for (const sprite of this.treeSprites.values()) sprite.destroy();
     this.treeSprites.clear();

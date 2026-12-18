@@ -15,6 +15,10 @@ export type EcoRiseTextureKey =
   | 'stone_well'
   | 'tree_white_oak'
   | 'tree_serviceberry'
+  | 'tree_evergreen_pine'
+  | 'tree_autumn_birch'
+  | 'forest_bush_fern'
+  | 'forest_fallen_log'
   | 'wildlife_turtle'
   | 'wildlife_wolf';
 
@@ -76,6 +80,31 @@ export const ECORISE_ASSET_MANIFEST: readonly EcoRiseAssetEntry[] = [
     path: '/assets/guardian/sprites/tree_serviceberry.png',
     category: 'tree',
     description: 'Mature 3/4 isometric berry-laden Serviceberry understory tree',
+  },
+  {
+    key: 'tree_evergreen_pine',
+    path: '/assets/guardian/sprites/tree_evergreen_pine.png',
+    category: 'tree',
+    description:
+      'Tall 3/4 isometric Eastern White Pine evergreen conifer for woodland depth',
+  },
+  {
+    key: 'tree_autumn_birch',
+    path: '/assets/guardian/sprites/tree_autumn_birch.png',
+    category: 'tree',
+    description: 'Airy 3/4 isometric Paper Birch deciduous woodland tree with white bark',
+  },
+  {
+    key: 'forest_bush_fern',
+    path: '/assets/guardian/sprites/forest_bush_fern.png',
+    category: 'prop',
+    description: 'Dense woodland fern, shrub, and wildflower undergrowth cluster',
+  },
+  {
+    key: 'forest_fallen_log',
+    path: '/assets/guardian/sprites/forest_fallen_log.png',
+    category: 'prop',
+    description: 'Mossy fallen nurse log with shelf mushrooms and woodland stones',
   },
   {
     key: 'wildlife_turtle',

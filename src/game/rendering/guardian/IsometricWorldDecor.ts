@@ -15,19 +15,7 @@ import {
   type EcoRisePlantedTree,
 } from '../../../simulation/ecorise';
 import type { EcoRiseTool } from '../../../store/ecoRiseStore';
-
-const STREAM_POINTS: ReadonlyArray<readonly [number, number]> = [
-  [1020, 40],
-  [1080, 320],
-  [1180, 640],
-  [1320, 960],
-  [1390, 1270],
-  [1540, 1480],
-  [1880, 1510],
-  [2190, 1340],
-  [2480, 1210],
-  [2760, 1310],
-];
+import { drawNaturalWaterDynamic, drawNaturalWaterStatic } from './NaturalWaterSystem';
 
 /**
  * Draws the static wide freeform 6-zone landscape woodland (2800 × 1760).
@@ -97,34 +85,8 @@ export function drawStaticWoodlandWorld(
     [2260, 1250],
   ]);
 
-  // 3. Woodland Stream + Creekside Pond + Sanctuary Spring Pond (static base)
-  const bankColor = lushness >= 0.4 ? 0x4b7746 : 0x73634a;
-  const waterOuter = lushness >= 0.4 ? 0x2682a8 : 0x5c6f68;
-  const waterInner = lushness >= 0.4 ? 0x67c8e8 : 0x7a8a80;
-
-  g.lineStyle(84, bankColor, 0.42);
-  g.beginPath();
-  STREAM_POINTS.forEach(([sx, sy], i) => (i === 0 ? g.moveTo(sx, sy) : g.lineTo(sx, sy)));
-  g.strokePath();
-
-  g.lineStyle(52, waterOuter, 0.8);
-  g.beginPath();
-  STREAM_POINTS.forEach(([sx, sy], i) => (i === 0 ? g.moveTo(sx, sy) : g.lineTo(sx, sy)));
-  g.strokePath();
-
-  g.lineStyle(28, waterInner, 0.72);
-  g.beginPath();
-  STREAM_POINTS.forEach(([sx, sy], i) =>
-    i === 0 ? g.moveTo(sx - 3, sy) : g.lineTo(sx - 3, sy),
-  );
-  g.strokePath();
-
-  // Creekside Refuge Clear Basking Pond & Deep Woodland Spring Pond (static bases)
-  drawWoodlandPondStatic(g, 1390, 1285, 132, 68, waterOuter, waterInner);
-  drawWoodlandPondStatic(g, 2295, 1265, 118, 62, waterOuter, waterInner);
-
-  // Cozy Wooden Footbridge over Creekside Refuge Stream
-  drawWoodenFootbridge(g, 1250, 885);
+  // 3. Natural Meandering Woodland Stream, Cascades, Boulders, Ponds & Footbridge
+  drawNaturalWaterStatic(g, lushness);
 
   // 4. Natural Terrain Features & Boundaries for All 6 Connected Zones
   for (const zone of zones) {
@@ -138,7 +100,7 @@ export function drawStaticWoodlandWorld(
 }
 
 /**
- * Lightweight animated shimmer drawn on the dynamic water overlay without redrawing static world terrain.
+ * Lightweight animated flowing water layer delegating to NaturalWaterSystem.
  */
 export function drawDynamicWaterShimmer(
   g: Phaser.GameObjects.Graphics,
@@ -148,26 +110,7 @@ export function drawDynamicWaterShimmer(
     readonly reducedMotion: boolean;
   },
 ): void {
-  const { lushness, timeSec, reducedMotion } = options;
-  const rippleShift = reducedMotion ? 0 : (timeSec * 28) % 60;
-  g.lineStyle(2.2, 0xe8f9ff, lushness >= 0.3 ? 0.68 : 0.28);
-  for (let i = 0; i < STREAM_POINTS.length - 1; i += 1) {
-    const p1 = STREAM_POINTS[i];
-    const p2 = STREAM_POINTS[i + 1];
-    if (!p1 || !p2) continue;
-    const t = 0.25 + (rippleShift / 60) * 0.5;
-    const rx = p1[0] + (p2[0] - p1[0]) * t;
-    const ry = p1[1] + (p2[1] - p1[1]) * t;
-    g.beginPath();
-    g.moveTo(rx - 10, ry - 2);
-    g.lineTo(rx + 10, ry + 3);
-    g.strokePath();
-  }
-
-  const pulse = reducedMotion ? 1 : 0.7 + Math.sin(timeSec * 2.2) * 0.25;
-  g.lineStyle(1.8, 0xe8f9ff, 0.52 * pulse);
-  g.strokeEllipse(1380, 1281, 132 * 0.9 * pulse, 68 * 0.75 * pulse);
-  g.strokeEllipse(2285, 1261, 118 * 0.9 * pulse, 62 * 0.75 * pulse);
+  drawNaturalWaterDynamic(g, options);
 }
 
 /**
@@ -464,50 +407,6 @@ export function drawTreeCareOverlaysAndSunbeams(
       }
     }
   }
-}
-
-function drawWoodlandPondStatic(
-  g: Phaser.GameObjects.Graphics,
-  cx: number,
-  cy: number,
-  rx: number,
-  ry: number,
-  outer: number,
-  inner: number,
-): void {
-  g.fillStyle(0x4b7746, 0.45);
-  g.fillEllipse(cx, cy, rx * 2.18, ry * 2.2);
-  g.fillStyle(outer, 0.86);
-  g.fillEllipse(cx, cy, rx * 2, ry * 2);
-  g.fillStyle(inner, 0.72);
-  g.fillEllipse(cx - 8, cy - 5, rx * 1.45, ry * 1.38);
-
-  // Lily pads
-  g.fillStyle(0x3a8c52, 0.85);
-  g.fillCircle(cx + rx * 0.42, cy - ry * 0.25, 10);
-  g.fillCircle(cx - rx * 0.48, cy + ry * 0.22, 8);
-}
-
-function drawWoodenFootbridge(
-  g: Phaser.GameObjects.Graphics,
-  cx: number,
-  cy: number,
-): void {
-  g.fillStyle(0x162418, 0.28);
-  g.fillRoundedRect(cx - 52, cy - 16, 106, 40, 8);
-  g.fillStyle(0x7c502b, 1);
-  g.fillRoundedRect(cx - 54, cy - 20, 108, 36, 6);
-  g.lineStyle(2, 0x4d3118, 0.85);
-  for (let p = -40; p <= 40; p += 16) {
-    g.beginPath();
-    g.moveTo(cx + p, cy - 20);
-    g.lineTo(cx + p, cy + 16);
-    g.strokePath();
-  }
-  // Wooden side rails
-  g.fillStyle(0xa87544, 1);
-  g.fillRoundedRect(cx - 56, cy - 24, 112, 6, 3);
-  g.fillRoundedRect(cx - 56, cy + 12, 112, 6, 3);
 }
 
 function drawZoneBiomeDetails(

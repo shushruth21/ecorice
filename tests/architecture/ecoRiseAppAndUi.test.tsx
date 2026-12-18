@@ -28,6 +28,13 @@ function createMemoryStorage(initial: Record<string, string> = {}): EcoRiseStora
   };
 }
 
+function enterWorldAsNewPlayer(): void {
+  fireEvent.click(screen.getByTestId('entry-play-btn'));
+  fireEvent.click(screen.getByTestId('onboarding-continue-to-customize-btn'));
+  fireEvent.click(screen.getByTestId('onboarding-continue-to-enter-btn'));
+  fireEvent.click(screen.getByTestId('onboarding-enter-forest-btn'));
+}
+
 afterEach(() => {
   cleanup();
   Object.defineProperty(window, 'innerWidth', { writable: true, value: 1280 });
@@ -43,7 +50,7 @@ describe('EcoRise Unified App, Trivia Integration & Audit Bug Regressions', () =
     expect(screen.getByTestId('ecorise-entry-screen')).toBeTruthy();
     expect(screen.getByText('EcoRise')).toBeTruthy();
 
-    fireEvent.click(screen.getByTestId('entry-play-btn'));
+    enterWorldAsNewPlayer();
     expect(screen.getByTestId('ecorise-world-shell')).toBeTruthy();
     expect(screen.getByTestId('mock-ecorise-canvas')).toBeTruthy();
   });
@@ -74,7 +81,7 @@ describe('EcoRise Unified App, Trivia Integration & Audit Bug Regressions', () =
     configureEcoRisePersistenceForTests(storage);
 
     render(<App />);
-    fireEvent.click(screen.getByTestId('entry-play-btn'));
+    enterWorldAsNewPlayer();
     const balanceBefore = useEcoRiseStore.getState().gameState.treelings;
 
     fireEvent.click(screen.getByTestId('nav-missions-btn'));
@@ -148,7 +155,7 @@ describe('EcoRise Unified App, Trivia Integration & Audit Bug Regressions', () =
     configureEcoRisePersistenceForTests(storage);
 
     render(<App />);
-    fireEvent.click(screen.getByTestId('entry-play-btn'));
+    enterWorldAsNewPlayer();
 
     // 1. Open Marketplace from focused bottom-nav trigger
     const marketBtn = screen.getByTestId('nav-marketplace-btn');
@@ -199,7 +206,7 @@ describe('EcoRise Unified App, Trivia Integration & Audit Bug Regressions', () =
     configureEcoRisePersistenceForTests(storage);
 
     render(<App />);
-    fireEvent.click(screen.getByTestId('entry-play-btn'));
+    enterWorldAsNewPlayer();
     const startingBalance = useEcoRiseStore.getState().gameState.treelings;
 
     fireEvent.click(screen.getByTestId('nav-missions-btn'));

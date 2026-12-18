@@ -11,6 +11,9 @@ const isoDateSchema = z
   .string()
   .regex(/^\d{4}-\d{2}-\d{2}$/, 'reviewedDate must follow YYYY-MM-DD format.');
 
+export const guardianCharacterModelSchema = z.enum(['girl', 'boy']);
+export type GuardianCharacterModel = z.infer<typeof guardianCharacterModelSchema>;
+
 export const guardianSkinToneIdSchema = z.enum([
   'porcelain',
   'warm_peach',
@@ -39,6 +42,14 @@ export const guardianHairColorIdSchema = z.enum([
 ]);
 export type GuardianHairColorId = z.infer<typeof guardianHairColorIdSchema>;
 
+export const guardianCloakColorIdSchema = z.enum([
+  'forest_moss',
+  'emerald_pine',
+  'autumn_fern',
+  'twilight_sage',
+]);
+export type GuardianCloakColorId = z.infer<typeof guardianCloakColorIdSchema>;
+
 export const guardianOutfitIdSchema = z.enum([
   'moss_vest',
   'sunleaf_parka',
@@ -55,6 +66,14 @@ export const guardianHatIdSchema = z.enum([
 ]);
 export type GuardianHatId = z.infer<typeof guardianHatIdSchema>;
 
+export const guardianEquipmentIdSchema = z.enum([
+  'signature',
+  'water_flask',
+  'lantern_kit',
+  'none',
+]);
+export type GuardianEquipmentId = z.infer<typeof guardianEquipmentIdSchema>;
+
 export const guardianBackpackIdSchema = z.enum([
   'field_pack',
   'seed_satchel',
@@ -65,12 +84,15 @@ export type GuardianBackpackId = z.infer<typeof guardianBackpackIdSchema>;
 
 export const guardianAvatarConfigSchema = z
   .object({
+    characterModel: guardianCharacterModelSchema.default('girl'),
     name: z.string().trim().min(1).max(24),
     skinTone: guardianSkinToneIdSchema,
     hairstyle: guardianHairstyleIdSchema,
     hairColor: guardianHairColorIdSchema,
+    cloakColor: guardianCloakColorIdSchema.default('forest_moss'),
     outfit: guardianOutfitIdSchema,
     hat: guardianHatIdSchema,
+    equipment: guardianEquipmentIdSchema.default('signature'),
     backpack: guardianBackpackIdSchema,
   })
   .strict();

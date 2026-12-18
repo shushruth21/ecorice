@@ -1,12 +1,3 @@
-import type { PlotDefinition } from '../../content/schemas/biomeSchema';
-import type { TreeSpeciesRecord } from '../../content/schemas/treeSpeciesSchema';
-import type { GrowthStage } from '../../types/domain';
-import {
-  MVP_NON_PREFERRED_ZONE_SPEED,
-  MVP_PREFERRED_ZONE_SPEED,
-  type PlantedTreeState,
-} from '../state/types';
-
 /**
  * Pure deterministic timestamp-based growth calculator.
  * Accepts explicit timestamps so tests never depend on Date.now() or wall-clock timers.
@@ -23,21 +14,14 @@ export interface GrowthCalculationInput {
 export interface GrowthCalculationResult {
   /** Clamped normalized progress in [0, 1]. */
   readonly progress: number;
-  /** Discrete GDD growth stage (0 = Seed, 1 = Sprout, 2 = Sapling, 3 = Mature). */
-  readonly stage: GrowthStage;
+  /** Discrete 4-stage legacy helper (0 = Seed, 1 = Sprout, 2 = Sapling, 3 = Mature). */
+  readonly stage: 0 | 1 | 2 | 3;
   readonly isMature: boolean;
   /** Remaining wall-clock milliseconds before reaching maturity (0 when mature). */
   readonly remainingMs: number;
 }
 
-export interface EvaluatedTreeGrowth extends GrowthCalculationResult {
-  /** Remaining effective (pre-speedMultiplier) growth milliseconds in [0, durationMs]. */
-  readonly effectiveRemainingMs: number;
-  readonly zoneSpeedMultiplier: number;
-  readonly isPreferredZone: boolean;
-}
-
-export function deriveGrowthStage(progress: number): GrowthStage {
+export function deriveGrowthStage(progress: number): 0 | 1 | 2 | 3 {
   if (progress >= 1) {
     return 3;
   }
@@ -48,22 +32,6 @@ export function deriveGrowthStage(progress: number): GrowthStage {
     return 1;
   }
   return 0;
-}
-
-export function isPreferredSoilZone(
-  species: TreeSpeciesRecord,
-  plot: PlotDefinition,
-): boolean {
-  return species.preferredZones.includes(plot.soilZone);
-}
-
-export function getZoneSpeedMultiplier(
-  species: TreeSpeciesRecord,
-  plot: PlotDefinition,
-): number {
-  return isPreferredSoilZone(species, plot)
-    ? MVP_PREFERRED_ZONE_SPEED
-    : MVP_NON_PREFERRED_ZONE_SPEED;
 }
 
 /**
@@ -109,48 +77,5 @@ export function calculateGrowthProgress(
     stage,
     isMature,
     remainingMs,
-  };
-}
-
-/**
- * Evaluates a persisted PlantedTreeState against its static species and plot soil zone.
- */
-export function evaluatePlantedTreeGrowth(
-  tree: PlantedTreeState,
-  species: TreeSpeciesRecord,
-  plot: PlotDefinition,
-  nowMs: number,
-  demoSpeedMultiplier = 1,
-): EvaluatedTreeGrowth {
-  if (!Number.isFinite(demoSpeedMultiplier) || demoSpeedMultiplier <= 0) {
-    throw new RangeError(
-      `demoSpeedMultiplier must be a positive finite number, received: ${String(demoSpeedMultiplier)}`,
-    );
-  }
-
-  const preferred = isPreferredSoilZone(species, plot);
-  const zoneSpeedMultiplier = preferred
-    ? MVP_PREFERRED_ZONE_SPEED
-    : MVP_NON_PREFERRED_ZONE_SPEED;
-  const combinedSpeed = zoneSpeedMultiplier * demoSpeedMultiplier;
-  const durationMs = species.growthDurationSec * 1000;
-
-  const base = calculateGrowthProgress({
-    plantedAtMs: tree.plantedAtMs,
-    nowMs,
-    durationMs,
-    boostMs: tree.growthBoostMs,
-    speedMultiplier: combinedSpeed,
-  });
-
-  const rawElapsedMs = Math.max(0, nowMs - tree.plantedAtMs);
-  const effectiveElapsedMs = rawElapsedMs * combinedSpeed + tree.growthBoostMs;
-  const effectiveRemainingMs = Math.max(0, durationMs - effectiveElapsedMs);
-
-  return {
-    ...base,
-    effectiveRemainingMs,
-    zoneSpeedMultiplier,
-    isPreferredZone: preferred,
   };
 }

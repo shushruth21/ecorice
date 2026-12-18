@@ -1,16 +1,13 @@
 import type Phaser from 'phaser';
-import type {
-  PreviewThreatPhase,
-  RangerThreatKind,
-} from '../../../preview/guardianPreviewStore';
+import type { EcoRiseThreatKind } from '../../../simulation/ecorise';
 
 export interface ThreatRenderContext {
   readonly worldX: number;
   readonly worldY: number;
-  readonly threatKind: RangerThreatKind;
+  readonly threatKind: EcoRiseThreatKind;
   readonly timeSec: number;
   readonly reducedMotion: boolean;
-  readonly threatPhase: PreviewThreatPhase;
+  readonly threatPhase: 'idle' | 'warning' | 'quiz';
 }
 
 /**
@@ -25,7 +22,7 @@ export function renderThreatOverlay(
 ): void {
   const { worldX: tx, worldY: ty, threatKind, timeSec, reducedMotion, threatPhase } = ctx;
 
-  if (threatPhase === 'warning' || threatPhase === 'challenge') {
+  if (threatPhase === 'warning' || threatPhase === 'quiz') {
     const pulse = reducedMotion ? 1 : 0.78 + Math.sin(timeSec * 6.5) * 0.22;
 
     // Urgent amber/coral alert rings
@@ -75,16 +72,5 @@ export function renderThreatOverlay(
     return;
   }
 
-  if (threatPhase === 'defended') {
-    g.fillStyle(0x52b788, 0.24);
-    g.fillCircle(tx, ty - 8, 34);
-    g.lineStyle(3, 0x2d6a4f, 0.95);
-    g.strokeCircle(tx, ty - 8, 22);
-    g.lineStyle(3.5, 0x2d6a4f, 1);
-    g.beginPath();
-    g.moveTo(tx - 8, ty - 8);
-    g.lineTo(tx - 2, ty - 2);
-    g.lineTo(tx + 9, ty - 14);
-    g.strokePath();
-  }
+  // Idle phase renders nothing.
 }

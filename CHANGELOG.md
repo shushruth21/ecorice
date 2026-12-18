@@ -1,12 +1,24 @@
 # Changelog
 
-All notable changes to **Canopy Keepers** are documented in this file.
+All notable changes to **EcoRise** (formerly _Canopy Keepers_) are documented in this file.
 
-The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). No prior public releases exist before the initial repository publication.
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ---
 
-## [Unreleased]
+## [1.0.0-batch1] — EcoRise Architectural Unification & Rebrand
+
+### Added
+
+- **Unified EcoRise Architecture ("One Game, One Engine")**: Consolidated Classic Whispering Woods MVP and Landscape Forest Guardian Preview into a single EcoRise experience at `/`.
+- **EcoRise Branding & Original Vector Logo**: Added `public/ecorise-logo.svg`, `public/favicon.svg`, `EcoRiseLogo.tsx`, updated HTML metadata, and unified all player-facing copy under **EcoRise — Grow Forests. Protect Wildlife. Restore Our Planet.**
+- **Unified Timestamp-Based Offline Tree Growth (`src/simulation/ecorise/growth.ts`)**: Continuous offline tree progression across reloads and tab closes with cooldown-protected watering boosts and single-source `Water Ready` accounting.
+- **Hardened Zod Persistence, Safe Legacy Migration & Export/Import (`src/persistence/ecorise/`)**: Strict `.strict()` `ecorise_save_v1` validation, non-destructive backup & user-choice migration for `canopy_keepers_save_v1` and `canopy_keepers_guardian_preview_v2`, and validated JSON Export/Import in Settings.
+- **Isolated `2×` Judge Demo Mode**: Dedicated `EcoRiseInMemoryDemoRepository` preventing demo shortcuts from ever altering normal saved player progress.
+- **Integrated Playable Nature Trivia**: Wired the 30-question cited offline Nature Trivia directly into EcoRise Missions.
+- **Phaser Static Layer Caching & Audit Bug Fixes**: Eliminated 55ms full-terrain static redraws; fixed all 7 verified Batch 0 audit bugs (modal clipping at `1280×720`, Trivia Exit Round clipping, Water Ready drawer mismatch, zone/camera desync, Recovery modal viewport positioning, Tree vs. Animal recovery quiz copy & grammar, and HUD overlaps).
+
+## [0.1.0] — Initial Public Release (Canopy Keepers)
 
 ### Added — Existing Core Application (Classic Whispering Woods MVP)
 

@@ -1,9 +1,9 @@
 {
-  "name": "canopy-keepers",
+  "name": "ecorise",
   "private": true,
-  "version": "0.1.0",
+  "version": "1.0.0-batch1",
   "license": "MIT",
-  "description": "Canopy Keepers — Educational Forest Restoration Game (FLL Project)",
+  "description": "EcoRise — Grow Forests. Protect Wildlife. Restore Our Planet. Educational 2.5D Conservation Game (FLL Project)",
   "type": "module",
   "scripts": {
     "dev": "vite",

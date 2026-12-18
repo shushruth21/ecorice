@@ -2,8 +2,6 @@ import type {
   TriviaDifficulty,
   TriviaQuestionRecord,
 } from '../../content/schemas/triviaSchema';
-import { earnTreelings } from '../economy/treelings';
-import type { MvpGameState } from '../state/types';
 
 /**
  * Pure deterministic Nature Trivia engine & reward integrity logic.
@@ -40,19 +38,6 @@ export interface TriviaRewardBreakdown {
   readonly finalReward: number;
   readonly isPracticeRound: boolean;
 }
-
-export type AwardTriviaRewardResult =
-  | {
-      readonly ok: true;
-      readonly state: MvpGameState;
-      readonly earned: number;
-    }
-  | {
-      readonly ok: false;
-      readonly error: 'INVALID_BALANCE' | 'INVALID_AMOUNT' | 'INVALID_TIMESTAMP';
-      readonly message: string;
-      readonly state: MvpGameState;
-    };
 
 /**
  * Deterministically selects `count` unique questions from the bank using an injectable PRNG.
@@ -149,43 +134,5 @@ export function calculateTriviaRoundReward(
     fullReward,
     finalReward,
     isPracticeRound,
-  };
-}
-
-/**
- * Pure validated state transition awarding a completed Trivia round's Treelings reward.
- */
-export function awardTriviaReward(
-  state: MvpGameState,
-  rewardTreelings: number,
-  nowMs: number,
-): AwardTriviaRewardResult {
-  if (!Number.isFinite(nowMs) || nowMs < 0) {
-    return {
-      ok: false,
-      error: 'INVALID_TIMESTAMP',
-      message: 'Timestamp must be a non-negative finite number.',
-      state,
-    };
-  }
-
-  const earnResult = earnTreelings(state.treelings, rewardTreelings);
-  if (!earnResult.ok) {
-    return {
-      ok: false,
-      error: earnResult.error,
-      message: earnResult.message,
-      state,
-    };
-  }
-
-  return {
-    ok: true,
-    earned: earnResult.earned,
-    state: {
-      ...state,
-      treelings: earnResult.balance,
-      lastHydratedAtMs: Math.max(state.lastHydratedAtMs, Math.trunc(nowMs)),
-    },
   };
 }

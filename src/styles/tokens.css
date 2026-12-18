@@ -1,0 +1,221 @@
+:root {
+  --eco-forest-900: #163322;
+  --eco-forest-800: #1b4332;
+  --eco-forest-700: #2d6a4f;
+  --eco-forest-500: #40916c;
+  --eco-forest-300: #74c69d;
+  --eco-forest-100: #e7f6ee;
+
+  --eco-cream-50: #fcf9f2;
+  --eco-cream-100: #f4efe4;
+  --eco-cream-200: #e7decb;
+  --eco-ink-900: #17251d;
+  --eco-ink-700: #36493e;
+  --eco-ink-500: #556a5d;
+
+  --eco-amber-600: #b45309;
+  --eco-amber-500: #d97706;
+  --eco-amber-100: #fef3c7;
+  --eco-coral-600: #c2410c;
+  --eco-sky-600: #0369a1;
+  --eco-sky-100: #e0f2fe;
+
+  --eco-radius-sm: 10px;
+  --eco-radius-md: 14px;
+  --eco-radius-lg: 20px;
+  --eco-shadow-sm: 0 4px 12px rgba(18, 38, 26, 0.14);
+  --eco-shadow-lg: 0 18px 44px rgba(12, 28, 19, 0.34);
+  --eco-focus-ring: 0 0 0 3px #ffd166, 0 0 0 5px #163322;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  font-family:
+    'Nunito',
+    'Plus Jakarta Sans',
+    system-ui,
+    -apple-system,
+    BlinkMacSystemFont,
+    'Segoe UI',
+    sans-serif;
+  color: var(--eco-ink-900);
+  background: var(--eco-forest-900);
+  -webkit-font-smoothing: antialiased;
+}
+
+button,
+input,
+textarea {
+  font: inherit;
+}
+
+button:focus-visible,
+input:focus-visible,
+textarea:focus-visible {
+  outline: none;
+  box-shadow: var(--eco-focus-ring);
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Shared accessible button system (min 44px touch targets for primary interactive controls) */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  min-height: 44px;
+  padding: 0.55rem 1.05rem;
+  border-radius: var(--eco-radius-sm);
+  border: 2px solid transparent;
+  font-weight: 700;
+  font-size: 0.94rem;
+  line-height: 1.2;
+  cursor: pointer;
+  transition:
+    transform 120ms ease,
+    background-color 140ms ease,
+    border-color 140ms ease;
+}
+
+.btn:active:not(:disabled) {
+  transform: scale(0.98);
+}
+
+.btn:disabled {
+  opacity: 0.52;
+  cursor: not-allowed;
+}
+
+.btn-primary {
+  background: var(--eco-forest-700);
+  color: #ffffff;
+  border-color: var(--eco-forest-800);
+}
+
+.btn-primary:hover:not(:disabled) {
+  background: var(--eco-forest-800);
+}
+
+.btn-secondary {
+  background: var(--eco-cream-100);
+  color: var(--eco-forest-900);
+  border-color: var(--eco-cream-200);
+}
+
+.btn-secondary:hover:not(:disabled) {
+  background: var(--eco-cream-200);
+}
+
+.btn-ghost {
+  background: transparent;
+  color: var(--eco-ink-900);
+  border-color: rgba(23, 37, 29, 0.22);
+}
+
+.btn-ghost:hover:not(:disabled) {
+  background: rgba(23, 37, 29, 0.08);
+}
+
+.btn-warning {
+  background: var(--eco-amber-500);
+  color: #ffffff;
+  border-color: var(--eco-amber-600);
+}
+
+.btn-warning:hover:not(:disabled) {
+  background: var(--eco-amber-600);
+}
+
+.btn-sm {
+  min-height: 38px;
+  padding: 0.42rem 0.85rem;
+  font-size: 0.86rem;
+}
+
+.btn-xs {
+  min-height: 34px;
+  padding: 0.3rem 0.65rem;
+  font-size: 0.8rem;
+}
+
+.btn-icon-close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 999px;
+  border: 1px solid rgba(23, 37, 29, 0.2);
+  background: var(--eco-cream-100);
+  color: var(--eco-ink-900);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+/* Logo styling */
+.ecorise-logo {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.7rem;
+}
+
+.ecorise-logo-mark {
+  flex-shrink: 0;
+  border-radius: 10px;
+}
+
+.ecorise-logo-text {
+  display: flex;
+  flex-direction: column;
+  text-align: left;
+}
+
+.ecorise-logo-name {
+  font-weight: 900;
+  letter-spacing: -0.02em;
+  color: var(--eco-forest-900);
+  line-height: 1.05;
+}
+
+.ecorise-logo-lg .ecorise-logo-name {
+  font-size: 2.15rem;
+}
+
+.ecorise-logo-md .ecorise-logo-name {
+  font-size: 1.4rem;
+}
+
+.ecorise-logo-sm .ecorise-logo-name {
+  font-size: 1.05rem;
+}
+
+.ecorise-logo-tagline {
+  margin-top: 0.15rem;
+  font-size: 0.92rem;
+  font-weight: 700;
+  color: var(--eco-forest-700);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}

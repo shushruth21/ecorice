@@ -1,0 +1,860 @@
+/* ==========================================================================
+   EcoRise Entry Screen (Clean, Forest-First Homepage)
+   ========================================================================== */
+
+.ecorise-entry-page {
+  width: 100%;
+  height: 100dvh;
+  overflow-y: auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1.25rem;
+  background:
+    radial-gradient(circle at 20% 20%, rgba(116, 198, 157, 0.35), transparent 52%),
+    radial-gradient(circle at 82% 18%, rgba(255, 209, 102, 0.28), transparent 46%),
+    linear-gradient(155deg, #163322 0%, #22543d 52%, #2d6a4f 100%);
+}
+
+.ecorise-entry-card {
+  width: min(640px, 100%);
+  background: var(--eco-cream-50);
+  border: 2px solid rgba(255, 255, 255, 0.65);
+  border-radius: var(--eco-radius-lg);
+  box-shadow: var(--eco-shadow-lg);
+  padding: 1.75rem 2rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+.ecorise-entry-hero {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.75rem;
+}
+
+.ecorise-entry-subtitle {
+  margin: 0;
+  color: var(--eco-ink-700);
+  font-size: 0.98rem;
+  line-height: 1.5;
+}
+
+.ecorise-entry-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+
+.ecorise-pill {
+  padding: 0.28rem 0.7rem;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  background: var(--eco-forest-100);
+  color: var(--eco-forest-800);
+  border: 1px solid rgba(45, 106, 79, 0.25);
+}
+
+.ecorise-entry-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 0.7rem;
+}
+
+.ecorise-entry-cta {
+  min-height: 52px;
+  font-size: 1.08rem;
+}
+
+.ecorise-save-meta {
+  margin: 0;
+  text-align: center;
+  font-size: 0.88rem;
+  color: var(--eco-ink-700);
+}
+
+.ecorise-notice-banner {
+  padding: 0.7rem 0.9rem;
+  border-radius: var(--eco-radius-sm);
+  background: var(--eco-amber-100);
+  color: #78350f;
+  border: 1px solid rgba(217, 119, 6, 0.35);
+  font-size: 0.88rem;
+  font-weight: 600;
+}
+
+/* Legacy Save Migration Choice Panel */
+.ecorise-migration-box {
+  background: #ffffff;
+  border: 2px solid var(--eco-forest-300);
+  border-radius: var(--eco-radius-md);
+  padding: 1rem 1.15rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.8rem;
+}
+
+.ecorise-migration-title {
+  margin: 0;
+  font-size: 1.08rem;
+  color: var(--eco-forest-900);
+}
+
+.ecorise-migration-desc {
+  margin: 0;
+  font-size: 0.9rem;
+  color: var(--eco-ink-700);
+  line-height: 1.45;
+}
+
+.ecorise-migration-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+}
+
+.ecorise-migration-candidate {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+  padding: 0.75rem;
+  border-radius: var(--eco-radius-sm);
+  background: var(--eco-forest-100);
+  border: 1px solid rgba(45, 106, 79, 0.25);
+}
+
+.ecorise-migration-summary {
+  margin: 0.2rem 0 0;
+  font-size: 0.84rem;
+  color: var(--eco-ink-700);
+}
+
+.ecorise-migration-warning {
+  padding: 0.6rem 0.75rem;
+  border-radius: var(--eco-radius-sm);
+  background: var(--eco-amber-100);
+  color: #78350f;
+  font-size: 0.84rem;
+}
+
+.ecorise-migration-warning p {
+  margin: 0.2rem 0;
+}
+
+.ecorise-migration-footer {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.ecorise-inline-confirm {
+  padding: 0.9rem 1rem;
+  border-radius: var(--eco-radius-sm);
+  background: var(--eco-cream-100);
+  border: 1px solid var(--eco-cream-200);
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+.ecorise-inline-confirm h3,
+.ecorise-inline-confirm p {
+  margin: 0;
+  font-size: 0.9rem;
+}
+
+.ecorise-inline-confirm-actions {
+  display: flex;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+}
+
+/* ==========================================================================
+   Full-Bleed Landscape EcoRise World Shell (>= 75% Canvas Dominance!)
+   ========================================================================== */
+
+.ecorise-world-shell {
+  position: relative;
+  width: 100vw;
+  height: 100dvh;
+  overflow: hidden;
+  background: #254432;
+}
+
+.ecorise-canvas-stage,
+.ecorise-canvas-host {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+}
+
+.ecorise-canvas-host canvas {
+  display: block;
+  width: 100% !important;
+  height: 100% !important;
+}
+
+/* Compact Floating Top HUD (Height <= 56px so >= 75% viewport remains open canvas) */
+.ecorise-top-hud {
+  position: fixed;
+  top: 10px;
+  left: 12px;
+  right: 12px;
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  pointer-events: none;
+}
+
+.ecorise-hud-group {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  pointer-events: auto;
+}
+
+.ecorise-hud-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-height: 40px;
+  padding: 0.32rem 0.72rem;
+  border-radius: 999px;
+  background: rgba(252, 249, 242, 0.94);
+  color: var(--eco-ink-900);
+  border: 1.5px solid rgba(27, 67, 50, 0.28);
+  box-shadow: var(--eco-shadow-sm);
+  font-size: 0.85rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+button.ecorise-hud-chip {
+  cursor: pointer;
+}
+
+button.ecorise-hud-chip:hover {
+  background: #ffffff;
+}
+
+.ecorise-guardian-chip {
+  padding-left: 0.35rem;
+}
+
+.ecorise-guardian-meta {
+  display: flex;
+  align-items: baseline;
+  gap: 0.35rem;
+}
+
+.ecorise-hud-sub {
+  font-size: 0.76rem;
+  color: var(--eco-forest-700);
+  font-weight: 800;
+}
+
+.ecorise-treelings-chip {
+  background: rgba(231, 246, 238, 0.96);
+  color: var(--eco-forest-900);
+}
+
+.ecorise-health-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 40px;
+  padding: 0.32rem 0.8rem;
+  border-radius: 999px;
+  background: rgba(252, 249, 242, 0.94);
+  border: 1.5px solid rgba(27, 67, 50, 0.28);
+  box-shadow: var(--eco-shadow-sm);
+  font-size: 0.84rem;
+  white-space: nowrap;
+}
+
+.ecorise-health-track {
+  width: 72px;
+  height: 8px;
+  border-radius: 999px;
+  background: rgba(27, 67, 50, 0.16);
+  overflow: hidden;
+}
+
+.ecorise-health-fill {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #40916c 0%, #52b788 100%);
+  transition: width 220ms ease;
+}
+
+.ecorise-water-chip {
+  background: rgba(224, 242, 254, 0.95);
+  color: #0c4a6e;
+  border-color: rgba(3, 105, 161, 0.32);
+}
+
+.ecorise-alert-pill {
+  min-height: 40px;
+  max-width: 240px;
+  padding: 0.35rem 0.85rem;
+  border-radius: 999px;
+  border: 2px solid #ffffff;
+  font-weight: 800;
+  font-size: 0.83rem;
+  cursor: pointer;
+  box-shadow: var(--eco-shadow-sm);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ecorise-alert-urgent {
+  background: #c2410c;
+  color: #ffffff;
+}
+
+.ecorise-alert-recovery {
+  background: #b45309;
+  color: #ffffff;
+}
+
+.ecorise-demo-badge-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.ecorise-demo-pill {
+  min-height: 40px;
+  padding: 0.32rem 0.78rem;
+  border-radius: 999px;
+  border: 1.5px solid #ffd166;
+  background: #1b4332;
+  color: #ffe066;
+  font-weight: 800;
+  font-size: 0.8rem;
+  cursor: pointer;
+  box-shadow: var(--eco-shadow-sm);
+  white-space: nowrap;
+}
+
+.ecorise-hud-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 40px;
+  min-height: 40px;
+  border-radius: 999px;
+  border: 1.5px solid rgba(27, 67, 50, 0.28);
+  background: rgba(252, 249, 242, 0.94);
+  color: var(--eco-ink-900);
+  font-size: 1rem;
+  font-weight: 800;
+  cursor: pointer;
+  box-shadow: var(--eco-shadow-sm);
+}
+
+.ecorise-hud-icon-btn:hover {
+  background: #ffffff;
+}
+
+/* Compact Zone Picker Popover (replaces overlapping 6-pill row!) */
+.ecorise-zone-picker {
+  position: relative;
+}
+
+.ecorise-zone-popover {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  width: 240px;
+  background: var(--eco-cream-50);
+  border: 1.5px solid rgba(27, 67, 50, 0.28);
+  border-radius: var(--eco-radius-md);
+  box-shadow: var(--eco-shadow-lg);
+  padding: 0.35rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  z-index: 60;
+}
+
+.ecorise-zone-option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  min-height: 36px;
+  padding: 0.4rem 0.65rem;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--eco-ink-900);
+  font-size: 0.85rem;
+  font-weight: 700;
+  cursor: pointer;
+  text-align: left;
+}
+
+.ecorise-zone-option:hover,
+.ecorise-zone-option.is-active {
+  background: var(--eco-forest-100);
+  color: var(--eco-forest-900);
+}
+
+.ecorise-zone-worldmap {
+  margin-top: 0.2rem;
+  border-top: 1px solid var(--eco-cream-200);
+  border-radius: 0 0 8px 8px;
+  color: var(--eco-forest-700);
+}
+
+.ecorise-zone-count {
+  font-size: 0.78rem;
+  color: var(--eco-ink-500);
+}
+
+/* Status Toast (positioned cleanly below Top HUD without overlap) */
+.ecorise-toast {
+  position: fixed;
+  top: 60px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 45;
+  max-width: min(560px, calc(100vw - 24px));
+  display: inline-flex;
+  align-items: center;
+  gap: 0.65rem;
+  padding: 0.5rem 0.9rem;
+  border-radius: 999px;
+  font-size: 0.86rem;
+  font-weight: 700;
+  box-shadow: var(--eco-shadow-sm);
+}
+
+.ecorise-toast-success {
+  background: #1b4332;
+  color: #ffffff;
+}
+
+.ecorise-toast-info {
+  background: rgba(252, 249, 242, 0.97);
+  color: var(--eco-ink-900);
+  border: 1.5px solid rgba(27, 67, 50, 0.32);
+}
+
+.ecorise-toast-warning {
+  background: #b45309;
+  color: #ffffff;
+}
+
+.ecorise-toast-close {
+  border: none;
+  background: transparent;
+  color: inherit;
+  font-weight: 800;
+  cursor: pointer;
+  padding: 0.1rem 0.25rem;
+}
+
+/* ==========================================================================
+   Bottom Chrome: Contextual Card, Expandable Trays, Camera Controls, 5-Btn Nav
+   ========================================================================== */
+
+.ecorise-bottom-chrome {
+  position: fixed;
+  left: 12px;
+  right: 12px;
+  bottom: 10px;
+  z-index: 40;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+  pointer-events: none;
+}
+
+.ecorise-context-card {
+  pointer-events: auto;
+  width: min(460px, 100%);
+  background: rgba(252, 249, 242, 0.97);
+  border: 2px solid rgba(27, 67, 50, 0.34);
+  border-radius: var(--eco-radius-md);
+  box-shadow: var(--eco-shadow-lg);
+  padding: 0.72rem 0.95rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+
+.ecorise-context-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.ecorise-context-body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+
+.ecorise-context-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: var(--eco-forest-800);
+}
+
+.ecorise-context-text {
+  margin: 0;
+  font-size: 0.85rem;
+  color: var(--eco-ink-700);
+  line-height: 1.4;
+}
+
+.ecorise-context-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.ecorise-status-tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.3rem 0.65rem;
+  border-radius: 999px;
+  background: var(--eco-sky-100);
+  color: #0c4a6e;
+  font-size: 0.82rem;
+  font-weight: 700;
+}
+
+.ecorise-status-tag.is-mature {
+  background: var(--eco-forest-100);
+  color: var(--eco-forest-900);
+}
+
+.ecorise-mini-badge {
+  display: inline-block;
+  margin-left: 0.45rem;
+  padding: 0.16rem 0.52rem;
+  border-radius: 999px;
+  background: var(--eco-forest-100);
+  color: var(--eco-forest-800);
+  font-size: 0.74rem;
+  font-weight: 800;
+}
+
+.ecorise-sci-name {
+  font-size: 0.82rem;
+  color: var(--eco-ink-500);
+}
+
+/* Expandable Tools / Seed Trays */
+.ecorise-tray {
+  pointer-events: auto;
+  max-width: min(740px, 100%);
+  background: rgba(252, 249, 242, 0.97);
+  border: 2px solid rgba(27, 67, 50, 0.32);
+  border-radius: var(--eco-radius-md);
+  box-shadow: var(--eco-shadow-lg);
+  padding: 0.5rem;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.4rem;
+}
+
+.ecorise-tray-btn,
+.ecorise-seed-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 40px;
+  padding: 0.35rem 0.75rem;
+  border-radius: 999px;
+  border: 1.5px solid rgba(27, 67, 50, 0.25);
+  background: #ffffff;
+  color: var(--eco-ink-900);
+  font-size: 0.84rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.ecorise-tray-btn.is-selected,
+.ecorise-seed-chip.is-selected {
+  background: var(--eco-forest-700);
+  color: #ffffff;
+  border-color: var(--eco-forest-900);
+}
+
+.ecorise-seed-chip.is-empty {
+  opacity: 0.62;
+}
+
+.ecorise-seed-dot,
+.ecorise-swatch-dot {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  border-radius: 999px;
+  border: 1px solid rgba(0, 0, 0, 0.25);
+  flex-shrink: 0;
+}
+
+/* Compact Camera Zoom / Guardian Controls (Bottom Right) */
+.ecorise-camera-controls {
+  position: fixed;
+  right: 12px;
+  bottom: 72px;
+  z-index: 41;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  pointer-events: auto;
+}
+
+.ecorise-cam-btn {
+  width: 40px;
+  height: 40px;
+  border-radius: 999px;
+  border: 1.5px solid rgba(27, 67, 50, 0.32);
+  background: rgba(252, 249, 242, 0.94);
+  color: var(--eco-ink-900);
+  font-size: 1.05rem;
+  font-weight: 800;
+  cursor: pointer;
+  box-shadow: var(--eco-shadow-sm);
+}
+
+/* Primary 5-Button Bottom Action Bar */
+.ecorise-bottom-nav {
+  pointer-events: auto;
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.35rem 0.5rem;
+  border-radius: 999px;
+  background: rgba(22, 51, 34, 0.92);
+  border: 1.5px solid rgba(255, 255, 255, 0.22);
+  box-shadow: var(--eco-shadow-lg);
+}
+
+.ecorise-nav-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.42rem;
+  min-height: 44px;
+  padding: 0.45rem 0.95rem;
+  border-radius: 999px;
+  border: 1.5px solid transparent;
+  background: rgba(255, 255, 255, 0.1);
+  color: #ffffff;
+  font-size: 0.88rem;
+  font-weight: 800;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.ecorise-nav-btn:hover {
+  background: rgba(255, 255, 255, 0.2);
+}
+
+.ecorise-nav-btn.is-active {
+  background: var(--eco-cream-50);
+  color: var(--eco-forest-900);
+  border-color: #ffd166;
+}
+
+.ecorise-nav-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: #d97706;
+  color: #ffffff;
+  font-size: 0.72rem;
+  font-weight: 900;
+}
+
+/* Fixed Slide-Over 60-Space Accessible Drawer (NEVER pushes bottom nav offscreen!) */
+.ecorise-accessible-drawer {
+  position: fixed;
+  top: 62px;
+  right: 12px;
+  bottom: 72px;
+  width: min(360px, calc(100vw - 24px));
+  z-index: 48;
+  background: rgba(252, 249, 242, 0.98);
+  border: 2px solid rgba(27, 67, 50, 0.34);
+  border-radius: var(--eco-radius-md);
+  box-shadow: var(--eco-shadow-lg);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.ecorise-drawer-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.7rem 0.9rem;
+  border-bottom: 1px solid var(--eco-cream-200);
+  background: var(--eco-cream-100);
+}
+
+.ecorise-drawer-title {
+  margin: 0;
+  font-size: 0.98rem;
+}
+
+.ecorise-drawer-sub {
+  margin: 0.15rem 0 0;
+  font-size: 0.78rem;
+  color: var(--eco-ink-700);
+}
+
+.ecorise-drawer-zones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  padding: 0.5rem 0.7rem;
+  border-bottom: 1px solid var(--eco-cream-200);
+}
+
+.ecorise-drawer-zone-tab {
+  min-height: 30px;
+  padding: 0.2rem 0.55rem;
+  border-radius: 999px;
+  border: 1px solid rgba(27, 67, 50, 0.22);
+  background: #ffffff;
+  color: var(--eco-ink-900);
+  font-size: 0.75rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.ecorise-drawer-zone-tab.is-active {
+  background: var(--eco-forest-700);
+  color: #ffffff;
+}
+
+.ecorise-drawer-list {
+  list-style: none;
+  margin: 0;
+  padding: 0.55rem 0.7rem;
+  overflow-y: auto;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+
+.ecorise-drawer-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.5rem 0.65rem;
+  border-radius: var(--eco-radius-sm);
+  background: #ffffff;
+  border: 1px solid var(--eco-cream-200);
+}
+
+.ecorise-drawer-item-info {
+  display: flex;
+  flex-direction: column;
+  font-size: 0.8rem;
+}
+
+.ecorise-drawer-item-info span {
+  color: var(--eco-ink-700);
+  font-size: 0.75rem;
+}
+
+.ecorise-drawer-item-actions {
+  display: flex;
+  gap: 0.3rem;
+  flex-shrink: 0;
+}
+
+/* Portrait Phone Friendly Rotate Screen */
+.ecorise-rotate-overlay {
+  width: 100vw;
+  height: 100dvh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1.5rem;
+  background: linear-gradient(155deg, #163322 0%, #2d6a4f 100%);
+}
+
+.ecorise-rotate-card {
+  width: min(360px, 100%);
+  padding: 1.6rem;
+  border-radius: var(--eco-radius-lg);
+  background: var(--eco-cream-50);
+  box-shadow: var(--eco-shadow-lg);
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.ecorise-rotate-card h2,
+.ecorise-rotate-card p {
+  margin: 0;
+}
+
+/* Responsive adjustments for smaller landscape screens / tablets */
+@media (max-width: 960px) {
+  .ecorise-health-track {
+    display: none;
+  }
+  .ecorise-nav-btn {
+    padding: 0.4rem 0.72rem;
+    font-size: 0.82rem;
+  }
+}
+
+@media (max-width: 720px) {
+  .ecorise-top-hud {
+    top: 6px;
+    left: 6px;
+    right: 6px;
+  }
+  .ecorise-hud-chip,
+  .ecorise-health-pill {
+    min-height: 36px;
+    padding: 0.25rem 0.55rem;
+    font-size: 0.78rem;
+  }
+  .ecorise-bottom-nav {
+    gap: 0.25rem;
+    padding: 0.28rem 0.35rem;
+  }
+  .ecorise-nav-btn {
+    min-height: 40px;
+    padding: 0.35rem 0.6rem;
+    font-size: 0.78rem;
+  }
+}

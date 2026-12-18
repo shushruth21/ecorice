@@ -3,9 +3,9 @@ import {
   GUARDIAN_HAIR_COLORS,
   GUARDIAN_OUTFITS,
   GUARDIAN_SKIN_TONES,
-  type GuardianAvatarConfig,
-} from '../../../preview/guardianPreviewData';
-import type { GuardianReactionKind } from '../../../preview/guardianPreviewStore';
+} from '../../../content/data/ecoRiseWorld';
+import type { GuardianAvatarConfig } from '../../../content/schemas/ecoRiseContentSchema';
+import type { GuardianReactionKind } from '../../../store/ecoRiseStore';
 
 export interface GuardianRenderContext {
   readonly x: number;
@@ -44,19 +44,19 @@ export function renderForestGuardian(
   const shirtHex = outfit?.shirtHex ?? 0xf4ebd9;
   const accentHex = outfit?.accentHex ?? 0xe9a825;
 
-  const walkCycle = reaction === 'walking' && !reducedMotion ? Math.sin(timeSec * 12) : 0;
+  const walkCycle = reaction === 'walk' && !reducedMotion ? Math.sin(timeSec * 12) : 0;
   const hopY =
-    reaction === 'celebrating' && !reducedMotion
+    reaction === 'celebrate' && !reducedMotion
       ? -Math.abs(Math.sin(timeSec * 7.5)) * 10
-      : reaction === 'walking' && !reducedMotion
+      : reaction === 'walk' && !reducedMotion
         ? -Math.abs(walkCycle) * 3.5
         : reducedMotion
           ? 0
           : Math.sin(timeSec * 2.5) * 1.4;
   const leanX =
-    reaction === 'digging' && !reducedMotion
+    reaction === 'dig' && !reducedMotion
       ? facingDir * (4 + Math.sin(timeSec * 11) * 3)
-      : reaction === 'watering'
+      : reaction === 'water'
         ? facingDir * 3
         : 0;
 
@@ -120,11 +120,11 @@ export function renderForestGuardian(
 
   // 5. Expressive Arms + Active Tool Prop (Shovel / Watering Can / Celebration)
   const armWave =
-    reaction === 'celebrating'
+    reaction === 'celebrate'
       ? -13
       : reaction === 'alert'
         ? -10
-        : reaction === 'digging' && !reducedMotion
+        : reaction === 'dig' && !reducedMotion
           ? Math.sin(timeSec * 12) * 5
           : 0;
   g.fillStyle(jacketHex, 1);
@@ -134,7 +134,7 @@ export function renderForestGuardian(
   g.fillCircle(cx - 13, cy - 13 + armWave * 0.5, 3.4);
   g.fillCircle(cx + 13, cy - 13 + armWave * 0.5, 3.4);
 
-  if (reaction === 'digging') {
+  if (reaction === 'dig') {
     const sx = cx + facingDir * 18;
     const sy = cy - 10;
     g.lineStyle(3, 0x6b472b, 1);
@@ -151,7 +151,7 @@ export function renderForestGuardian(
       sx + facingDir * 9,
       sy + 19,
     );
-  } else if (reaction === 'watering') {
+  } else if (reaction === 'water') {
     const wx = cx + facingDir * 19;
     const wy = cy - 14;
     g.fillStyle(0x2a8ab8, 1);
@@ -251,7 +251,7 @@ export function renderForestGuardian(
   }
 
   // 9. Reaction Emote Bubble (Celebration sparkle or Urgent Alert beacon)
-  if (reaction === 'celebrating') {
+  if (reaction === 'celebrate') {
     const bob = reducedMotion ? 0 : Math.sin(timeSec * 7) * 3;
     g.fillStyle(0xffe066, 0.96);
     g.fillCircle(cx + 18, cy - 56 + bob, 6);

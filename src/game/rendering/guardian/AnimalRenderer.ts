@@ -1,8 +1,6 @@
 import type Phaser from 'phaser';
-import {
-  PREVIEW_ANIMALS,
-  type PreviewAnimalSpec,
-} from '../../../preview/guardianPreviewData';
+import { loadEcoRiseWorldCatalog } from '../../../content/data/ecoRiseWorld';
+import type { EcoRiseAnimalSpec } from '../../../content/schemas/ecoRiseContentSchema';
 
 export interface AnimalRenderContext {
   readonly timeSec: number;
@@ -11,7 +9,7 @@ export interface AnimalRenderContext {
 }
 
 export interface RenderedAnimalPosition {
-  readonly animal: PreviewAnimalSpec;
+  readonly animal: EcoRiseAnimalSpec;
   readonly x: number;
   readonly y: number;
 }
@@ -24,10 +22,11 @@ export function computeAnimalPositions(
   ctx: AnimalRenderContext,
 ): RenderedAnimalPosition[] {
   const activeSet = new Set(ctx.activeAnimalIds);
+  const animals = loadEcoRiseWorldCatalog().animals;
   const result: RenderedAnimalPosition[] = [];
 
-  for (let i = 0; i < PREVIEW_ANIMALS.length; i += 1) {
-    const animal = PREVIEW_ANIMALS[i];
+  for (let i = 0; i < animals.length; i += 1) {
+    const animal = animals[i];
     if (!animal || !activeSet.has(animal.id)) continue;
 
     const baseX = animal.homeWorldX;

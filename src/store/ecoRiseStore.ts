@@ -23,6 +23,7 @@ import {
   EcoRiseLocalStorageRepository,
   exportEcoRiseSaveJson,
   getBrowserLocalStorage,
+  markLegacyMigrationHandled,
   migrateSelectedLegacySave,
   parseImportedEcoRiseSaveJson,
   startFreshWithLegacyBackup,
@@ -168,7 +169,7 @@ export interface EcoRiseStoreState {
   readonly bootstrap: (nowMs?: number) => void;
   readonly startOrContinueGame: (nowMs?: number) => void;
   readonly chooseLegacyMigration: (source: LegacySaveSource, nowMs?: number) => boolean;
-  readonly chooseFreshStart: (nowMs?: number) => void;
+  readonly chooseFreshStart: (nowMs?: number) => boolean;
   readonly hydrateNow: (nowMs?: number) => void;
   readonly exportSave: (nowMs?: number) => {
     readonly ok: boolean;
@@ -466,6 +467,7 @@ export const useEcoRiseStore = create<EcoRiseStoreState>()(
     },
 
     chooseLegacyMigration: (source, nowMs = Date.now()) => {
+      // 1-2. Backup original legacy saves, convert, and strictly validate.
       const result = migrateSelectedLegacySave(source, catalog, nowMs, storageAdapter);
       if (!result.ok) {
         set({
@@ -475,8 +477,21 @@ export const useEcoRiseStore = create<EcoRiseStoreState>()(
         return false;
       }
 
+      // 3-4. Hydrate and persist the new EcoRise save BEFORE marking migration handled.
       const hydrated = hydrateEcoRiseState(result.state, catalog, nowMs, 1);
-      const notice = persistForMode('normal', hydrated.state, nowMs);
+      const persistError = persistForMode('normal', hydrated.state, nowMs);
+      if (persistError !== null) {
+        const failureMsg = `Could not save migrated EcoRise forest (${persistError}). Your original save and backup are intact—please free browser storage and retry.`;
+        set({
+          legacyMigration: detectLegacySaves(catalog, storageAdapter),
+          lastPersistenceNotice: failureMsg,
+          statusToast: nextToast('warning', failureMsg),
+        });
+        return false;
+      }
+
+      // 5. Persistence succeeded: now mark legacy migration handled.
+      markLegacyMigrationHandled(storageAdapter);
       const updatedMigration = detectLegacySaves(catalog, storageAdapter);
 
       set({
@@ -486,16 +501,31 @@ export const useEcoRiseStore = create<EcoRiseStoreState>()(
         hasNormalSave: true,
         legacyMigration: updatedMigration,
         screen: 'world',
-        lastPersistenceNotice: notice,
+        lastPersistenceNotice: null,
         statusToast: nextToast('success', result.message),
       });
       return true;
     },
 
     chooseFreshStart: (nowMs = Date.now()) => {
+      // 1. Back up legacy saves before creating fresh state.
       const fresh = startFreshWithLegacyBackup(catalog, nowMs, storageAdapter);
       const nextState: EcoRiseGameState = { ...fresh, hasCompletedIntro: true };
-      const notice = persistForMode('normal', nextState, nowMs);
+
+      // 2-3. Persist new EcoRise save first; do NOT dismiss migration if write fails.
+      const persistError = persistForMode('normal', nextState, nowMs);
+      if (persistError !== null) {
+        const failureMsg = `Could not initialize new EcoRise save (${persistError}). Your original legacy saves remain safely backed up—please retry.`;
+        set({
+          legacyMigration: detectLegacySaves(catalog, storageAdapter),
+          lastPersistenceNotice: failureMsg,
+          statusToast: nextToast('warning', failureMsg),
+        });
+        return false;
+      }
+
+      // 4. Persistence succeeded: mark migration handled.
+      markLegacyMigrationHandled(storageAdapter);
       const updatedMigration = detectLegacySaves(catalog, storageAdapter);
 
       set({
@@ -505,12 +535,13 @@ export const useEcoRiseStore = create<EcoRiseStoreState>()(
         hasNormalSave: true,
         legacyMigration: updatedMigration,
         screen: 'world',
-        lastPersistenceNotice: notice,
+        lastPersistenceNotice: null,
         statusToast: nextToast(
           'info',
           'Started a fresh EcoRise forest! Your previous save remains safely backed up.',
         ),
       });
+      return true;
     },
 
     hydrateNow: (nowMs = Date.now()) => {

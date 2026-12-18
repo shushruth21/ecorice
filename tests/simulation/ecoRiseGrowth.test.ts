@@ -154,4 +154,30 @@ describe('EcoRise Unified Timestamp-Based Tree Growth Engine', () => {
     expect(tree?.maturityRewardClaimed).toBe(false);
     expect(planted.state.treelings).toBe(initial.treelings);
   });
+
+  it('applies exact 2× growth speed multiplier for Judge Demo Mode across evaluation and hydration', () => {
+    const t0 = 1_700_000_000_000;
+    const initial = createInitialEcoRiseState(catalog, t0);
+    // Serviceberry duration is 45,000 ms
+    const planted = plantEcoRiseSeed(initial, 'gp_01', 'serviceberry', catalog, t0, 2);
+    const tree = planted.state.plantedTrees[0];
+    expect(tree).toBeDefined();
+    if (!tree) return;
+
+    // At 15s elapsed: 1× progress = 15/45 (33%), 2× progress = 30/45 (66%)
+    const at15sNormal = evaluateEcoRiseTreeGrowth(tree, t0 + 15_000, 1);
+    const at15sDemo = evaluateEcoRiseTreeGrowth(tree, t0 + 15_000, 2);
+    expect(at15sNormal.percent).toBe(33);
+    expect(at15sDemo.percent).toBe(66);
+    expect(at15sDemo.remainingMs).toBe(7_500);
+
+    // At 22.5s elapsed: still growing at 1× (50%), already mature at 2× (100%)
+    expect(evaluateEcoRiseTreeGrowth(tree, t0 + 22_500, 1).isMature).toBe(false);
+    expect(evaluateEcoRiseTreeGrowth(tree, t0 + 22_500, 2).isMature).toBe(true);
+
+    // Hydrating at 22.5s in 2× Demo Mode awards maturity reward once
+    const hydrated = hydrateEcoRiseState(planted.state, catalog, t0 + 22_500, 2);
+    expect(hydrated.extra?.newlyMaturedSpaceIds).toEqual(['gp_01']);
+    expect(hydrated.extra?.maturityTreelingsEarned).toBe(35);
+  });
 });

@@ -19,6 +19,7 @@ export {
   LEGACY_PREVIEW_STORAGE_KEY,
   backupLegacySaves,
   detectLegacySaves,
+  markLegacyMigrationHandled,
   migrateSelectedLegacySave,
   startFreshWithLegacyBackup,
   type LegacyMigrationCandidate,

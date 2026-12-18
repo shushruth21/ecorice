@@ -1,20 +1,69 @@
 import { describe, expect, it } from 'vitest';
 import { loadEcoRiseWorldCatalog } from '../../src/content/data/ecoRiseWorld';
+import type { EcoRiseSpeciesId } from '../../src/content/schemas/ecoRiseContentSchema';
 import {
   claimEcoRiseMission,
   clearEcoRiseObstacle,
   createInitialEcoRiseState,
   deriveEcoRiseMetrics,
   ECORISE_RANGER_ALERT_INTERVAL_MS,
+  hydrateEcoRiseState,
   plantEcoRiseSeed,
   purchaseEcoRiseBundle,
   purchaseEcoRiseSeed,
   resolveEcoRiseRangerChallenge,
   resolveEcoRiseRecoveryChallenge,
   tickEcoRiseAlertTimer,
+  type EcoRiseGameState,
+  type EcoRisePlantedTree,
 } from '../../src/simulation/ecorise';
 
 const catalog = loadEcoRiseWorldCatalog();
+
+function makeMatureTreesState(
+  speciesList: readonly EcoRiseSpeciesId[],
+  t0: number,
+  options: { readonly outpostRestored?: boolean; readonly extraCleared?: number } = {},
+): EcoRiseGameState {
+  const base = createInitialEcoRiseState(catalog, t0);
+  const clearedIds = new Set<string>(base.clearedSpaceIds);
+  const trees: EcoRisePlantedTree[] = [];
+
+  speciesList.forEach((speciesId, idx) => {
+    const space = catalog.spaces[idx];
+    const spec = catalog.treesById[speciesId];
+    if (!space || !spec) return;
+    clearedIds.add(space.id);
+    const durationMs = spec.growthDurationSec * 1000;
+    trees.push({
+      instanceId: `sim_tree_${idx + 1}`,
+      spaceId: space.id,
+      speciesId,
+      plantedAtMs: t0 - durationMs - 5_000,
+      growthDurationMs: durationMs,
+      growthBoostMs: 0,
+      wateredCount: 1,
+      lastWateredAtMs: t0 - durationMs,
+      waterReadyAtMs: t0,
+      maturityRewardClaimed: true,
+      rescuePending: false,
+    });
+  });
+
+  if (options.extraCleared) {
+    for (let i = 0; i < options.extraCleared; i += 1) {
+      const sp = catalog.spaces[i];
+      if (sp) clearedIds.add(sp.id);
+    }
+  }
+
+  return {
+    ...base,
+    outpostRestored: Boolean(options.outpostRestored),
+    clearedSpaceIds: Array.from(clearedIds),
+    plantedTrees: trees,
+  };
+}
 
 describe('EcoRise Pure Simulation Transitions & Rules', () => {
   it('clears obstacles permanently for free and prevents planting before clearing', () => {
@@ -155,5 +204,134 @@ describe('EcoRise Pure Simulation Transitions & Rules', () => {
 
     const metrics = deriveEcoRiseMetrics(passedRec.state, catalog, t0 + 3000, 1);
     expect(metrics.waterReadySummary.rescuePendingCount).toBe(0);
+  });
+
+  it('awards restoration milestones at 25%, 50%, and 80% strictly once (including multi-milestone hydration)', () => {
+    const t0 = 1_700_000_000_000;
+    // Diverse forest with 25 mature trees across all 4 groups -> crosses 25%, 50%, and 80%
+    const diverse25: EcoRiseSpeciesId[] = [
+      ...Array<EcoRiseSpeciesId>(5).fill('serviceberry'),
+      ...Array<EcoRiseSpeciesId>(5).fill('paper_birch'),
+      ...Array<EcoRiseSpeciesId>(5).fill('white_oak'),
+      ...Array<EcoRiseSpeciesId>(5).fill('black_cherry'),
+      ...Array<EcoRiseSpeciesId>(5).fill('american_chestnut'),
+    ];
+    const richState = makeMatureTreesState(diverse25, t0, { outpostRestored: true });
+    const preMetrics = deriveEcoRiseMetrics(richState, catalog, t0, 1);
+    expect(preMetrics.ecosystemHealth).toBeGreaterThanOrEqual(80);
+
+    // Single hydration crossing all 3 thresholds awards +50 + +100 + +200 = +350 Treelings once
+    const firstHydrate = hydrateEcoRiseState(richState, catalog, t0 + 1_000, 1);
+    expect(firstHydrate.ok).toBe(true);
+    expect(firstHydrate.extra?.newlyClaimedMilestones).toEqual([
+      'health_25',
+      'health_50',
+      'health_80',
+    ]);
+    expect(firstHydrate.extra?.milestoneTreelingsEarned).toBe(350);
+    expect(firstHydrate.state.treelings).toBe(richState.treelings + 350);
+    expect(firstHydrate.state.claimedMilestoneIds).toEqual([
+      'health_25',
+      'health_50',
+      'health_80',
+    ]);
+
+    // Repeated hydration MUST NOT duplicate any milestone payout
+    const secondHydrate = hydrateEcoRiseState(firstHydrate.state, catalog, t0 + 5_000, 1);
+    expect(secondHydrate.extra?.newlyClaimedMilestones).toEqual([]);
+    expect(secondHydrate.extra?.milestoneTreelingsEarned).toBe(0);
+    expect(secondHydrate.state.treelings).toBe(richState.treelings + 350);
+  });
+
+  it('enforces exact 15-normal and 10-special wildlife thresholds and requires BOTH >=80% health and protected wildlife for victory', () => {
+    const t0 = 1_700_000_000_000;
+
+    // 14 mature normal trees -> small wildlife NOT unlocked yet
+    const normal14 = makeMatureTreesState(
+      Array<EcoRiseSpeciesId>(14).fill('serviceberry'),
+      t0,
+    );
+    const m14 = deriveEcoRiseMetrics(normal14, catalog, t0, 1);
+    expect(m14.matureNormalCount).toBe(14);
+    expect(m14.smallWildlifeUnlocked).toBe(false);
+    expect(m14.activeWildlifeIds).toHaveLength(0);
+
+    // 15 mature normal trees -> unlocks visitors & residents (4 species), NOT protected wildlife
+    const normal15 = makeMatureTreesState(
+      Array<EcoRiseSpeciesId>(15).fill('serviceberry'),
+      t0,
+    );
+    const m15 = deriveEcoRiseMetrics(normal15, catalog, t0, 1);
+    expect(m15.matureNormalCount).toBe(15);
+    expect(m15.smallWildlifeUnlocked).toBe(true);
+    expect(m15.protectedWildlifeUnlocked).toBe(false);
+    expect(m15.activeWildlifeIds).toEqual(
+      expect.arrayContaining([
+        'eastern_bluebird',
+        'monarch_butterfly',
+        'gray_squirrel',
+        'cottontail_rabbit',
+      ]),
+    );
+
+    // >= 80% health with diverse normal trees ONLY (0 special) -> NOT victory yet!
+    const highHealthNoSpecial = makeMatureTreesState(
+      [
+        ...Array<EcoRiseSpeciesId>(7).fill('serviceberry'),
+        ...Array<EcoRiseSpeciesId>(6).fill('paper_birch'),
+        ...Array<EcoRiseSpeciesId>(6).fill('white_oak'),
+        ...Array<EcoRiseSpeciesId>(6).fill('black_cherry'),
+        ...Array<EcoRiseSpeciesId>(3).fill('sugar_maple'),
+      ],
+      t0,
+      { outpostRestored: true },
+    );
+    const mNoSpecial = deriveEcoRiseMetrics(highHealthNoSpecial, catalog, t0, 1);
+    expect(mNoSpecial.ecosystemHealth).toBeGreaterThanOrEqual(80);
+    expect(mNoSpecial.protectedWildlifeUnlocked).toBe(false);
+    expect(mNoSpecial.isSanctuaryRestored).toBe(false);
+
+    // 9 mature special trees -> protected wildlife NOT unlocked yet
+    const special9 = makeMatureTreesState(
+      Array<EcoRiseSpeciesId>(9).fill('american_chestnut'),
+      t0,
+    );
+    expect(deriveEcoRiseMetrics(special9, catalog, t0, 1).protectedWildlifeUnlocked).toBe(
+      false,
+    );
+
+    // 10 mature special trees ONLY -> protected wildlife unlocked, but health < 80% -> NOT victory yet!
+    const special10Only = makeMatureTreesState(
+      [
+        ...Array<EcoRiseSpeciesId>(5).fill('american_chestnut'),
+        ...Array<EcoRiseSpeciesId>(5).fill('eastern_hemlock'),
+      ],
+      t0,
+    );
+    const mSpecialOnly = deriveEcoRiseMetrics(special10Only, catalog, t0, 1);
+    expect(mSpecialOnly.matureSpecialCount).toBe(10);
+    expect(mSpecialOnly.protectedWildlifeUnlocked).toBe(true);
+    expect(mSpecialOnly.activeWildlifeIds).toEqual(
+      expect.arrayContaining(['eastern_box_turtle', 'red_wolf']),
+    );
+    expect(mSpecialOnly.ecosystemHealth).toBeLessThan(80);
+    expect(mSpecialOnly.isSanctuaryRestored).toBe(false);
+
+    // BOTH >= 80% health AND 10 mature special trees -> Sanctuary Restored (victory)!
+    const fullVictory = makeMatureTreesState(
+      [
+        ...Array<EcoRiseSpeciesId>(5).fill('serviceberry'),
+        ...Array<EcoRiseSpeciesId>(5).fill('white_oak'),
+        ...Array<EcoRiseSpeciesId>(5).fill('black_cherry'),
+        ...Array<EcoRiseSpeciesId>(5).fill('american_chestnut'),
+        ...Array<EcoRiseSpeciesId>(5).fill('eastern_hemlock'),
+      ],
+      t0,
+      { outpostRestored: true },
+    );
+    const mVictory = deriveEcoRiseMetrics(fullVictory, catalog, t0, 1);
+    expect(mVictory.ecosystemHealth).toBeGreaterThanOrEqual(80);
+    expect(mVictory.protectedWildlifeUnlocked).toBe(true);
+    expect(mVictory.isSanctuaryRestored).toBe(true);
   });
 });

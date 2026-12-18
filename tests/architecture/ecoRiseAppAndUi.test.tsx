@@ -142,4 +142,92 @@ describe('EcoRise Unified App, Trivia Integration & Audit Bug Regressions', () =
     expect(screen.getByTestId('portrait-rotate-prompt')).toBeTruthy();
     expect(screen.getByText('Rotate to explore EcoRise')).toBeTruthy();
   });
+
+  it('traps Tab/Shift+Tab inside modals, dismisses on Escape, and restores focus to the trigger', () => {
+    const storage = createMemoryStorage();
+    configureEcoRisePersistenceForTests(storage);
+
+    render(<App />);
+    fireEvent.click(screen.getByTestId('entry-play-btn'));
+
+    // 1. Open Marketplace from focused bottom-nav trigger
+    const marketBtn = screen.getByTestId('nav-marketplace-btn');
+    marketBtn.focus();
+    expect(document.activeElement).toBe(marketBtn);
+    fireEvent.click(marketBtn);
+
+    const dialog = screen.getByTestId('marketplace-modal');
+    const closeBtn = screen.getByTestId('close-marketplace-btn');
+    expect(document.activeElement).toBe(closeBtn);
+
+    const focusables = Array.from(
+      dialog.querySelectorAll<HTMLElement>(
+        'button:not([disabled]), a[href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
+      ),
+    );
+    const first = focusables[0];
+    const last = focusables[focusables.length - 1];
+    expect(first).toBe(closeBtn);
+    expect(last).toBeDefined();
+    expect(last).not.toBe(first);
+
+    // Shift+Tab on first element wraps to last element inside dialog
+    fireEvent.keyDown(document, { key: 'Tab', shiftKey: true });
+    expect(document.activeElement).toBe(last);
+
+    // Tab on last element wraps back to first element inside dialog
+    fireEvent.keyDown(document, { key: 'Tab', shiftKey: false });
+    expect(document.activeElement).toBe(first);
+
+    // Escape dismisses modal and restores focus cleanly to the opener button
+    fireEvent.keyDown(document, { key: 'Escape' });
+    expect(screen.queryByTestId('marketplace-modal')).toBeNull();
+    expect(document.activeElement).toBe(marketBtn);
+
+    // 2. Verify Escape + focus restoration on Guardian Avatar modal as well
+    const avatarBtn = screen.getByTestId('hud-avatar-btn');
+    avatarBtn.focus();
+    fireEvent.click(avatarBtn);
+    expect(screen.getByTestId('avatar-modal')).toBeTruthy();
+    fireEvent.keyDown(document, { key: 'Escape' });
+    expect(screen.queryByTestId('avatar-modal')).toBeNull();
+    expect(document.activeElement).toBe(avatarBtn);
+  });
+
+  it('supports keyboard 1-4 selection in Nature Trivia and awards zero Treelings if abandoned early', () => {
+    const storage = createMemoryStorage();
+    configureEcoRisePersistenceForTests(storage);
+
+    render(<App />);
+    fireEvent.click(screen.getByTestId('entry-play-btn'));
+    const startingBalance = useEcoRiseStore.getState().gameState.treelings;
+
+    fireEvent.click(screen.getByTestId('nav-missions-btn'));
+    fireEvent.click(screen.getByTestId('launch-trivia-btn'));
+    expect(screen.getByTestId('trivia-modal')).toBeTruthy();
+
+    // Select answer 2 via keyboard key '2' on Question 1
+    fireEvent.keyDown(document, { key: '2' });
+    expect(screen.getByTestId('trivia-feedback')).toBeTruthy();
+    expect(screen.getByTestId('trivia-explanation')).toBeTruthy();
+    // No mid-round Treelings payout
+    expect(useEcoRiseStore.getState().gameState.treelings).toBe(startingBalance);
+
+    // Advance to Question 2 and select answer 4 via keyboard key '4'
+    fireEvent.click(screen.getByTestId('trivia-next-btn'));
+    expect(screen.getByTestId('trivia-progress').textContent).toContain(
+      'Question 2 of 5',
+    );
+    fireEvent.keyDown(document, { key: '4' });
+    expect(screen.getByTestId('trivia-feedback')).toBeTruthy();
+
+    // Press Escape to trigger exit confirmation, then abandon without reward
+    fireEvent.keyDown(document, { key: 'Escape' });
+    expect(screen.getByTestId('trivia-exit-confirm')).toBeTruthy();
+    fireEvent.click(screen.getByTestId('trivia-confirm-leave-btn'));
+
+    expect(screen.queryByTestId('trivia-modal')).toBeNull();
+    expect(useEcoRiseStore.getState().gameState.treelings).toBe(startingBalance);
+    expect(useEcoRiseStore.getState().completedTriviaRoundsInSession).toBe(0);
+  });
 });

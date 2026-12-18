@@ -616,7 +616,6 @@ export function migrateSelectedLegacySave(
     };
   }
 
-  safeWriteKey(storage, LEGACY_MIGRATION_DISMISSED_KEY, 'true');
   return {
     ok: true,
     state: verified.envelope.payload,
@@ -628,7 +627,18 @@ export function migrateSelectedLegacySave(
 }
 
 /**
- * Starts a fresh EcoRise forest while still backing up any legacy saves non-destructively.
+ * Marks legacy migration as completed strictly AFTER the new EcoRise save has been
+ * successfully persisted. Never call before persistence succeeds.
+ */
+export function markLegacyMigrationHandled(
+  storage: EcoRiseStorageLike | null = getBrowserLocalStorage(),
+): boolean {
+  return safeWriteKey(storage, LEGACY_MIGRATION_DISMISSED_KEY, 'true');
+}
+
+/**
+ * Prepares a fresh EcoRise forest while backing up any legacy saves non-destructively.
+ * Caller must persist the new EcoRise save before calling `markLegacyMigrationHandled`.
  */
 export function startFreshWithLegacyBackup(
   catalog: ValidatedEcoRiseWorldCatalog,
@@ -636,6 +646,5 @@ export function startFreshWithLegacyBackup(
   storage: EcoRiseStorageLike | null = getBrowserLocalStorage(),
 ): EcoRiseGameState {
   backupLegacySaves(storage);
-  safeWriteKey(storage, LEGACY_MIGRATION_DISMISSED_KEY, 'true');
   return createInitialEcoRiseState(catalog, nowMs);
 }

@@ -1,9 +1,9 @@
 {
-  "name": "canopy-keepers",
+  "name": "ecorise",
   "private": true,
-  "version": "0.1.0",
+  "version": "1.0.0-batch1",
   "license": "MIT",
-  "description": "Canopy Keepers — Educational Forest Restoration Game (FLL Project)",
+  "description": "EcoRise — Grow Forests. Protect Wildlife. Restore Our Planet. Educational 2.5D Conservation Game (FLL Project)",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -19,6 +19,7 @@
     "phaser": "^3.88.2",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
+    "three": "^0.187.0",
     "zod": "^3.24.2",
     "zustand": "^5.0.3"
   },
@@ -27,6 +28,7 @@
     "@testing-library/react": "^16.2.0",
     "@types/react": "^19.0.10",
     "@types/react-dom": "^19.0.4",
+    "@types/three": "^0.187.0",
     "@vitejs/plugin-react": "^4.3.4",
     "eslint": "^9.22.0",
     "eslint-plugin-react-hooks": "^5.2.0",

@@ -1,47 +1,42 @@
 import type Phaser from 'phaser';
 import {
-  derivePreviewStage,
-  GUARDIAN_WORLD_HEIGHT,
-  GUARDIAN_WORLD_WIDTH,
-  PREVIEW_MAX_WATERINGS,
-  PREVIEW_SEEDS_BY_ID,
-  PREVIEW_WATER_COOLDOWN_MS,
-  WOODLAND_ZONES,
-  type PreviewObstacleKind,
-  type PreviewPlotNode,
-  type WoodlandZoneSpec,
-} from '../../../preview/guardianPreviewData';
+  ECORISE_WORLD_HEIGHT,
+  ECORISE_WORLD_WIDTH,
+} from '../../../content/data/ecoRiseWorld';
+import type {
+  EcoRiseObstacleKind,
+  EcoRiseTreeSpec,
+  RestorationSpaceSpec,
+  WoodlandZoneSpec,
+} from '../../../content/schemas/ecoRiseContentSchema';
 import {
-  getWaterCooldownRemainingMs,
-  isTreeWaterReady,
-  type PreviewPlantedTree,
-  type PreviewSelectedTool,
-} from '../../../preview/guardianPreviewStore';
+  evaluateEcoRiseTreeGrowth,
+  getEffectiveWaterCooldownMs,
+  type EcoRisePlantedTree,
+} from '../../../simulation/ecorise';
+import type { EcoRiseTool } from '../../../store/ecoRiseStore';
+import { drawNaturalWaterDynamic, drawNaturalWaterStatic } from './NaturalWaterSystem';
 
 /**
- * Draws the wide freeform connected 6-zone landscape woodland (2800 × 1760):
- * - Interconnected natural dirt woodland trails linking all 6 zones
- * - Moving sparkling stream + Creekside Refuge pond + Deep Woodland spring pond + footbridge
- * - Distinct natural terrain boundaries (rocks, mossy logs, fern groves, wildflowers, canopy shadows)
- * - Outpost split-rail fences and conservation trailhead signboard
+ * Draws the static wide freeform 6-zone landscape woodland (2800 × 1760).
+ * Cached on a dedicated Graphics layer and redrawn ONLY when lushness tier or outpost state changes.
  */
-export function drawLandscapeWoodlandWorld(
+export function drawStaticWoodlandWorld(
   g: Phaser.GameObjects.Graphics,
   options: {
     readonly lushness: number;
     readonly outpostRestored: boolean;
-    readonly timeSec: number;
-    readonly reducedMotion: boolean;
+    readonly zones: readonly WoodlandZoneSpec[];
   },
 ): void {
-  const { lushness, outpostRestored, timeSec, reducedMotion } = options;
+  const { lushness, outpostRestored, zones } = options;
 
-  // 1. Soft Canopy Edge Framing Shadows around outer map borders (feels like an expansive deep forest)
+  // 1. Soft Canopy Edge Framing Shadows around outer map borders
   g.fillStyle(0x163322, 0.22);
-  g.fillRect(0, 0, GUARDIAN_WORLD_WIDTH, 70);
-  g.fillRect(0, GUARDIAN_WORLD_HEIGHT - 70, GUARDIAN_WORLD_WIDTH, 70);
-  g.fillRect(0, 0, 75, GUARDIAN_WORLD_HEIGHT);
-  g.fillRect(GUARDIAN_WORLD_WIDTH - 75, 0, 75, GUARDIAN_WORLD_HEIGHT);
+  g.fillRect(0, 0, ECORISE_WORLD_WIDTH, 70);
+  g.fillRect(0, ECORISE_WORLD_HEIGHT - 70, ECORISE_WORLD_WIDTH, 70);
+  g.fillRect(0, 0, 75, ECORISE_WORLD_HEIGHT);
+  g.fillRect(ECORISE_WORLD_WIDTH - 75, 0, 75, ECORISE_WORLD_HEIGHT);
 
   // 2. Interconnected Winding Earthen Woodland Footpaths (Looping smoothly through all 6 zones!)
   const drawTrailCurve = (points: ReadonlyArray<readonly [number, number]>) => {
@@ -90,87 +85,11 @@ export function drawLandscapeWoodlandWorld(
     [2260, 1250],
   ]);
 
-  // 3. Moving Woodland Stream + Creekside Pond + Sanctuary Spring Pond
-  const bankColor = lushness >= 0.4 ? 0x4b7746 : 0x73634a;
-  const waterOuter = lushness >= 0.4 ? 0x2682a8 : 0x5c6f68;
-  const waterInner = lushness >= 0.4 ? 0x67c8e8 : 0x7a8a80;
-
-  const streamPts: ReadonlyArray<readonly [number, number]> = [
-    [1020, 40],
-    [1080, 320],
-    [1180, 640],
-    [1320, 960],
-    [1390, 1270],
-    [1540, 1480],
-    [1880, 1510],
-    [2190, 1340],
-    [2480, 1210],
-    [2760, 1310],
-  ];
-
-  g.lineStyle(84, bankColor, 0.42);
-  g.beginPath();
-  streamPts.forEach(([sx, sy], i) => (i === 0 ? g.moveTo(sx, sy) : g.lineTo(sx, sy)));
-  g.strokePath();
-
-  g.lineStyle(52, waterOuter, 0.8);
-  g.beginPath();
-  streamPts.forEach(([sx, sy], i) => (i === 0 ? g.moveTo(sx, sy) : g.lineTo(sx, sy)));
-  g.strokePath();
-
-  g.lineStyle(28, waterInner, 0.72);
-  g.beginPath();
-  streamPts.forEach(([sx, sy], i) =>
-    i === 0 ? g.moveTo(sx - 3, sy) : g.lineTo(sx - 3, sy),
-  );
-  g.strokePath();
-
-  // Creekside Refuge Clear Basking Pond (habitat water access for Eastern Box Turtle!)
-  drawWoodlandPond(
-    g,
-    1390,
-    1285,
-    132,
-    68,
-    waterOuter,
-    waterInner,
-    timeSec,
-    reducedMotion,
-  );
-  // Deep Woodland Sanctuary Spring Pond (water access for Red Wolf & old-growth wildlife!)
-  drawWoodlandPond(
-    g,
-    2295,
-    1265,
-    118,
-    62,
-    waterOuter,
-    waterInner,
-    timeSec,
-    reducedMotion,
-  );
-
-  // Animated water shimmer ripples along stream
-  const rippleShift = reducedMotion ? 0 : (timeSec * 28) % 60;
-  g.lineStyle(2.2, 0xe8f9ff, lushness >= 0.3 ? 0.68 : 0.28);
-  for (let i = 0; i < streamPts.length - 1; i += 1) {
-    const p1 = streamPts[i];
-    const p2 = streamPts[i + 1];
-    if (!p1 || !p2) continue;
-    const t = 0.25 + (rippleShift / 60) * 0.5;
-    const rx = p1[0] + (p2[0] - p1[0]) * t;
-    const ry = p1[1] + (p2[1] - p1[1]) * t;
-    g.beginPath();
-    g.moveTo(rx - 10, ry - 2);
-    g.lineTo(rx + 10, ry + 3);
-    g.strokePath();
-  }
-
-  // Cozy Wooden Footbridge over Creekside Refuge Stream
-  drawWoodenFootbridge(g, 1250, 885);
+  // 3. Natural Meandering Woodland Stream, Cascades, Boulders, Ponds & Footbridge
+  drawNaturalWaterStatic(g, lushness);
 
   // 4. Natural Terrain Features & Boundaries for All 6 Connected Zones
-  for (const zone of WOODLAND_ZONES) {
+  for (const zone of zones) {
     drawZoneBiomeDetails(g, zone, lushness);
   }
 
@@ -181,6 +100,20 @@ export function drawLandscapeWoodlandWorld(
 }
 
 /**
+ * Lightweight animated flowing water layer delegating to NaturalWaterSystem.
+ */
+export function drawDynamicWaterShimmer(
+  g: Phaser.GameObjects.Graphics,
+  options: {
+    readonly lushness: number;
+    readonly timeSec: number;
+    readonly reducedMotion: boolean;
+  },
+): void {
+  drawNaturalWaterDynamic(g, options);
+}
+
+/**
  * Draws all 60 organic woodland restoration spaces across the 6 zones:
  * - Uncleared space: natural obstacle (brush, stump, rocks, fallen_wood) requiring free Shovel
  * - Cleared space: rich 3/4 isometric tilled soil bed (darkens temporarily when watered)
@@ -188,10 +121,10 @@ export function drawLandscapeWoodlandWorld(
 export function drawLandscapeRestorationSpaces(
   g: Phaser.GameObjects.Graphics,
   options: {
-    readonly plots: readonly PreviewPlotNode[];
+    readonly plots: readonly RestorationSpaceSpec[];
     readonly clearedPlotIds: readonly string[];
-    readonly plantedTrees: readonly PreviewPlantedTree[];
-    readonly selectedTool: PreviewSelectedTool;
+    readonly plantedTrees: readonly EcoRisePlantedTree[];
+    readonly selectedTool: EcoRiseTool;
     readonly selectedPlotId: string | null;
     readonly hoveredPlotId: string | null;
     readonly nowMs: number;
@@ -212,7 +145,7 @@ export function drawLandscapeRestorationSpaces(
   } = options;
 
   const clearedSet = new Set(clearedPlotIds);
-  const plantedById = new Map(plantedTrees.map((t) => [t.plotId, t]));
+  const plantedById = new Map(plantedTrees.map((t) => [t.spaceId, t]));
 
   for (const plot of plots) {
     const px = plot.worldX;
@@ -281,7 +214,7 @@ export function drawLandscapeRestorationSpaces(
       g.fillStyle(0x8c633e, 0.94);
       g.fillRect(px - hw + 3 * s, py - 7 * s, 3.2 * s, 9 * s);
       g.fillRect(px + hw - 6 * s, py - 7 * s, 3.2 * s, 9 * s);
-      if (selectedTool.kind === 'seed') {
+      if (selectedTool.kind === 'plant') {
         g.lineStyle(2.2, 0x74c69d, 0.8);
         strokeIsoDiamond(g, px, py, hw + 2.5 * s, hh + 1.8 * s);
       }
@@ -312,10 +245,12 @@ export function drawTreeCareOverlaysAndSunbeams(
     readonly viewHeight: number;
     readonly lushness: number;
     readonly nowMs: number;
+    readonly speedMultiplier: number;
     readonly timeSec: number;
     readonly reducedMotion: boolean;
-    readonly plotsById: Readonly<Record<string, PreviewPlotNode>>;
-    readonly plantedTrees: readonly PreviewPlantedTree[];
+    readonly plotsById: Readonly<Record<string, RestorationSpaceSpec>>;
+    readonly treesById: Readonly<Record<string, EcoRiseTreeSpec>>;
+    readonly plantedTrees: readonly EcoRisePlantedTree[];
   },
 ): void {
   const {
@@ -325,9 +260,11 @@ export function drawTreeCareOverlaysAndSunbeams(
     viewHeight,
     lushness,
     nowMs,
+    speedMultiplier,
     timeSec,
     reducedMotion,
     plotsById,
+    treesById,
     plantedTrees,
   } = options;
 
@@ -349,19 +286,22 @@ export function drawTreeCareOverlaysAndSunbeams(
     }
   }
 
-  // 2. Tree care overlays, circular 30s countdowns & Special Tree glow
+  const fullCooldownMs = getEffectiveWaterCooldownMs(speedMultiplier);
+
+  // 2. Tree growth progress bars, water-ready drops, circular cooldown arcs & Special Tree glow
   for (const tree of plantedTrees) {
-    const plot = plotsById[tree.plotId];
-    const spec = PREVIEW_SEEDS_BY_ID[tree.speciesId];
+    const plot = plotsById[tree.spaceId];
+    const spec = treesById[tree.speciesId];
     if (!plot || !spec) continue;
 
     const px = plot.worldX;
     const py = plot.worldY;
     const s = plot.scale;
-    const stage = derivePreviewStage(tree.waterings);
+    const growth = evaluateEcoRiseTreeGrowth(tree, nowMs, speedMultiplier);
+    const stage = growth.stage;
 
     // Distinctive luminous golden-emerald aura on mature Conservation/Special trees
-    if (spec.category === 'special' && stage >= 5 && !tree.rescuePending) {
+    if (spec.category === 'special' && growth.isMature && !tree.rescuePending) {
       const shimmer = reducedMotion
         ? 0.68
         : 0.48 + Math.sin(timeSec * 2.8 + plot.index) * 0.25;
@@ -389,22 +329,19 @@ export function drawTreeCareOverlaysAndSunbeams(
       continue;
     }
 
-    if (tree.waterings < PREVIEW_MAX_WATERINGS) {
+    if (!growth.isMature) {
       const barW = 50 * s;
       const barX = px - barW / 2;
       const barY = py + 18 * s;
-      const pct = Math.min(1, tree.waterings / PREVIEW_MAX_WATERINGS);
       g.fillStyle(0x1b2b1e, 0.72);
       g.fillRoundedRect(barX, barY, barW, 6.5, 3);
       g.fillStyle(spec.category === 'special' ? 0xffc43d : 0x52d68a, 1);
-      g.fillRoundedRect(barX, barY, Math.max(5, barW * pct), 6.5, 3);
+      g.fillRoundedRect(barX, barY, Math.max(5, barW * growth.progress), 6.5, 3);
 
-      const ready = isTreeWaterReady(tree, nowMs);
       const bob = reducedMotion ? 0 : Math.sin(timeSec * 3.8 + plot.index) * 4;
-      const bubbleY = py - (34 + stage * 14) * s + (ready ? bob : 0);
+      const bubbleY = py - (34 + stage * 14) * s + (growth.isWaterReady ? bob : 0);
 
-      if (ready) {
-        // Bright floating water-drop prompt medallion
+      if (growth.isWaterReady) {
         g.fillStyle(0x162418, 0.3);
         g.fillCircle(px + 1, bubbleY + 3, 18.5);
         g.fillStyle(0x157db8, 0.98);
@@ -424,11 +361,9 @@ export function drawTreeCareOverlaysAndSunbeams(
         g.fillStyle(0xc8f4ff, 0.92);
         g.fillEllipse(px - 2.2, bubbleY + 1.5, 3.2, 4.8);
       } else {
-        // Circular water-and-clock 30-second countdown medallion
-        const remainingMs = getWaterCooldownRemainingMs(tree, nowMs);
         const fraction = Math.max(
           0,
-          Math.min(1, remainingMs / PREVIEW_WATER_COOLDOWN_MS),
+          Math.min(1, growth.waterCooldownRemainingMs / fullCooldownMs),
         );
 
         g.fillStyle(0x162418, 0.32);
@@ -472,55 +407,6 @@ export function drawTreeCareOverlaysAndSunbeams(
       }
     }
   }
-}
-
-function drawWoodlandPond(
-  g: Phaser.GameObjects.Graphics,
-  cx: number,
-  cy: number,
-  rx: number,
-  ry: number,
-  outer: number,
-  inner: number,
-  timeSec: number,
-  reducedMotion: boolean,
-): void {
-  g.fillStyle(0x4b7746, 0.45);
-  g.fillEllipse(cx, cy, rx * 2.18, ry * 2.2);
-  g.fillStyle(outer, 0.86);
-  g.fillEllipse(cx, cy, rx * 2, ry * 2);
-  g.fillStyle(inner, 0.72);
-  g.fillEllipse(cx - 8, cy - 5, rx * 1.45, ry * 1.38);
-
-  // Lily pads & soft animated water ring
-  g.fillStyle(0x3a8c52, 0.85);
-  g.fillCircle(cx + rx * 0.42, cy - ry * 0.25, 10);
-  g.fillCircle(cx - rx * 0.48, cy + ry * 0.22, 8);
-  const pulse = reducedMotion ? 1 : 0.7 + Math.sin(timeSec * 2.2) * 0.25;
-  g.lineStyle(1.8, 0xe8f9ff, 0.55 * pulse);
-  g.strokeEllipse(cx - 10, cy - 4, rx * 0.9 * pulse, ry * 0.75 * pulse);
-}
-
-function drawWoodenFootbridge(
-  g: Phaser.GameObjects.Graphics,
-  cx: number,
-  cy: number,
-): void {
-  g.fillStyle(0x162418, 0.28);
-  g.fillRoundedRect(cx - 52, cy - 16, 106, 40, 8);
-  g.fillStyle(0x7c502b, 1);
-  g.fillRoundedRect(cx - 54, cy - 20, 108, 36, 6);
-  g.lineStyle(2, 0x4d3118, 0.85);
-  for (let p = -40; p <= 40; p += 16) {
-    g.beginPath();
-    g.moveTo(cx + p, cy - 20);
-    g.lineTo(cx + p, cy + 16);
-    g.strokePath();
-  }
-  // Wooden side rails
-  g.fillStyle(0xa87544, 1);
-  g.fillRoundedRect(cx - 56, cy - 24, 112, 6, 3);
-  g.fillRoundedRect(cx - 56, cy + 12, 112, 6, 3);
 }
 
 function drawZoneBiomeDetails(
@@ -609,7 +495,7 @@ function drawPlotObstacle(
   px: number,
   py: number,
   s: number,
-  obstacle: PreviewObstacleKind,
+  obstacle: EcoRiseObstacleKind,
 ): void {
   switch (obstacle) {
     case 'brush':

@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
+import { loadEcoRiseWorldCatalog } from '../../src/content/data/ecoRiseWorld';
 import { loadNatureTriviaBank } from '../../src/content/data/natureTriviaBank';
-import { loadWhisperingWoodsMvpContent } from '../../src/content/data/whisperingWoodsMvp';
 import {
-  awardTriviaReward,
+  awardEcoRiseTriviaReward,
   calculateTriviaRoundReward,
-  createInitialMvpState,
+  createInitialEcoRiseState,
   selectTriviaRoundQuestions,
   TRIVIA_COMPLETION_BASE_REWARD,
   TRIVIA_QUESTIONS_PER_ROUND,
@@ -12,7 +12,7 @@ import {
 } from '../../src/simulation';
 
 const triviaBank = loadNatureTriviaBank();
-const content = loadWhisperingWoodsMvpContent();
+const catalog = loadEcoRiseWorldCatalog();
 
 function makeAnswers(
   specs: ReadonlyArray<{ difficulty: 'easy' | 'medium' | 'hard'; isCorrect: boolean }>,
@@ -86,16 +86,14 @@ describe('Pure Nature Trivia selection and deterministic reward calculation', ()
     expect(practice.finalReward).toBe(21);
   });
 
-  it('awards Trivia rewards via a pure validated state transition', () => {
-    const state = createInitialMvpState(content, 1_000);
-    const awarded = awardTriviaReward(state, 50, 2_000);
+  it('awards Trivia rewards via a pure validated EcoRise state transition', () => {
+    const state = createInitialEcoRiseState(catalog, 1_000);
+    const awarded = awardEcoRiseTriviaReward(state, 50, 2_000);
     expect(awarded.ok).toBe(true);
-    if (awarded.ok) {
-      expect(awarded.state.treelings).toBe(200);
-      expect(awarded.earned).toBe(50);
-    }
+    expect(awarded.state.treelings).toBe(200);
+    expect(awarded.extra?.earned).toBe(50);
 
-    const rejected = awardTriviaReward(state, -10, 2_000);
+    const rejected = awardEcoRiseTriviaReward(state, -10, 2_000);
     expect(rejected.ok).toBe(false);
     expect(rejected.state.treelings).toBe(150);
   });

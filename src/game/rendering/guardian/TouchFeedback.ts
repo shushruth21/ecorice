@@ -1,6 +1,6 @@
 import type Phaser from 'phaser';
-import { GUARDIAN_WORLD_WIDTH } from '../../../preview/guardianPreviewData';
-import type { PreviewTapEffect } from '../../../preview/guardianPreviewStore';
+import { ECORISE_WORLD_WIDTH } from '../../../content/data/ecoRiseWorld';
+import type { EcoRiseTapEffect } from '../../../store/ecoRiseStore';
 
 /**
  * Spawns crisp mobile-game touch feedback on canvas taps in world space:
@@ -12,20 +12,18 @@ export function spawnTapFeedback(
   x: number,
   y: number,
   label: string,
-  kind: PreviewTapEffect['kind'],
+  kind: EcoRiseTapEffect['kind'],
   reducedMotion: boolean,
 ): void {
   const accentByKind: Record<
-    PreviewTapEffect['kind'],
+    EcoRiseTapEffect['kind'],
     { hex: number; textColor: string }
   > = {
     dig: { hex: 0xc97b28, textColor: '#78350f' },
     plant: { hex: 0x52b788, textColor: '#1f5c41' },
     water: { hex: 0x1d9be0, textColor: '#0c4a6e' },
-    grow: { hex: 0x2d6a4f, textColor: '#1b4332' },
-    sparkle: { hex: 0xe9a825, textColor: '#78350f' },
+    celebrate: { hex: 0xe9a825, textColor: '#78350f' },
     protect: { hex: 0x2d6a4f, textColor: '#1b4332' },
-    alert: { hex: 0xd95d39, textColor: '#9a3412' },
   };
 
   const accent = accentByKind[kind];
@@ -46,7 +44,7 @@ export function spawnTapFeedback(
     });
   }
 
-  const clampedX = Math.max(110, Math.min(GUARDIAN_WORLD_WIDTH - 110, x));
+  const clampedX = Math.max(110, Math.min(ECORISE_WORLD_WIDTH - 110, x));
   const clampedY = Math.max(60, y - 42);
 
   const toast = scene.add

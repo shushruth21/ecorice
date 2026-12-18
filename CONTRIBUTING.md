@@ -1,6 +1,6 @@
-# Contributing to Canopy Keepers
+# Contributing to EcoRise
 
-Thank you for your interest in contributing to **Canopy Keepers**! This project is designed to be clean, modular, accessible, and understandable for student developers and open-source contributors alike.
+Thank you for your interest in contributing to **EcoRise**! This project is designed to be clean, modular, accessible, and understandable for student developers and open-source contributors alike.
 
 ---
 

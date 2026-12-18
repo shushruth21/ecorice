@@ -2,18 +2,18 @@
 
 ## Supported Versions
 
-**Canopy Keepers** is currently in active pre-1.0 development. Security fixes are applied directly to the `main` branch and deployed to production.
+**EcoRise** (formerly _Canopy Keepers_) is currently in active development. Security fixes are applied to the active release branch and deployed after verification.
 
-| Version / Branch        | Supported |
-| :---------------------- | :-------- |
-| `main` (`0.1.x`)        | Yes       |
-| Older snapshots / forks | No        |
+| Version / Branch | Supported |
+| :--------------- | :-------- |
+| `main`           | Yes       |
+| Older forks      | No        |
 
 ---
 
 ## Architecture & Privacy Posture
 
-- **Client-Side Only**: Canopy Keepers is a static browser application with no backend API, no authentication server, no user database, and no third-party analytics trackers.
+- **Client-Side Only**: EcoRise is a static browser application with no backend API, no authentication server, no user database, and no third-party analytics trackers.
 - **No Personal Data Collection**: No names, emails, location data, or telemetry are transmitted off the user's device. Save state stays strictly in local browser storage (`localStorage`).
 - **Offline Content Validation**: All static content and save payloads are validated with strict Zod schemas.
 

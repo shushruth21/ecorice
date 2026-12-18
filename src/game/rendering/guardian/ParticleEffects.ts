@@ -1,5 +1,5 @@
 import type Phaser from 'phaser';
-import type { PreviewTapEffect } from '../../../preview/guardianPreviewStore';
+import type { EcoRiseTapEffect } from '../../../store/ecoRiseStore';
 
 export interface AmbientParticleContext {
   readonly viewLeft: number;
@@ -84,25 +84,23 @@ export function spawnActionBurstParticles(
   scene: Phaser.Scene,
   x: number,
   y: number,
-  kind: PreviewTapEffect['kind'],
+  kind: EcoRiseTapEffect['kind'],
   reducedMotion: boolean,
 ): void {
   if (reducedMotion) return;
 
-  const palette: Record<PreviewTapEffect['kind'], readonly number[]> = {
+  const palette: Record<EcoRiseTapEffect['kind'], readonly number[]> = {
     dig: [0x6b472a, 0x8f6239, 0xc7a278, 0x52b788],
     plant: [0x7c5c3e, 0x52b788, 0xb99d7d],
     water: [0x1d9be0, 0x7bd3f0, 0xd8f3ff, 0x74c69d],
-    grow: [0x52b788, 0xffe066, 0x95d5b2, 0xffffff],
-    sparkle: [0xffe066, 0xffffff, 0x74c69d],
+    celebrate: [0x52b788, 0xffe066, 0x95d5b2, 0xffffff],
     protect: [0x52b788, 0xffe066, 0xffffff],
-    alert: [0xd95d39, 0xf59e0b, 0xfef3c7],
   };
 
   const colors = palette[kind];
 
   // Water pour arc from above the tree down into the soil
-  if (kind === 'water' || kind === 'grow') {
+  if (kind === 'water') {
     for (let d = 0; d < 6; d += 1) {
       const startX = x - 14 + d * 5.5;
       const startY = y - 42 - (d % 2) * 8;
@@ -123,10 +121,7 @@ export function spawnActionBurstParticles(
     }
   }
 
-  const count =
-    kind === 'sparkle' || kind === 'protect' || kind === 'dig' || kind === 'grow'
-      ? 10
-      : 7;
+  const count = kind === 'celebrate' || kind === 'protect' || kind === 'dig' ? 10 : 7;
 
   for (let i = 0; i < count; i += 1) {
     const angle = (Math.PI * 2 * i) / count + (i % 2) * 0.2;

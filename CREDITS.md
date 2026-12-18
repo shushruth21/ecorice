@@ -1,21 +1,23 @@
-# Canopy Keepers — Art, Audio & Educational Content Credits
+# EcoRise — Art, Audio & Educational Content Credits
 
-All assets currently shipped in **Canopy Keepers** are **100% original** and locally bundled with zero external runtime CDN dependencies.
+All assets currently shipped in **EcoRise** (formerly _Canopy Keepers_) are **100% original** and locally bundled with zero external runtime CDN dependencies.
 
 ---
 
-## 1. Original Visual Assets (`public/assets/guardian/` & `src/game/rendering/`)
+## 1. Original Visual Assets (`public/`, `public/assets/guardian/` & `src/game/rendering/`)
 
-- **3/4 Isometric Terrain Backdrops (`terrain_damaged.jpg`, `terrain_restored.jpg`)**: Original hand-painted 3/4 isometric woodland clearing illustrations created exclusively for _Canopy Keepers — Forest Guardian Edition_ (Phase R1 visual upgrade).
-- **Isometric Architecture, Trees, Character & Wildlife Sprites (`public/assets/guardian/sprites/*.png`)**:
+- **EcoRise Vector Logo & Favicon (`public/ecorise-logo.svg`, `public/favicon.svg`, `src/ui/ecorise/EcoRiseLogo.tsx`)**: Original lightweight SVG emblem created exclusively for **EcoRise**.
+- **3/4 Isometric Terrain Backdrops (`terrain_damaged.jpg`, `terrain_restored.jpg`)**: Original hand-painted 3/4 isometric woodland clearing illustrations.
+- **Isometric Architecture, Trees & Wildlife Sprites (`public/assets/guardian/sprites/*.png`)**:
   - Original Cedar Timber **Ranger Outpost** (damaged & restored states)
-  - Original **Woodland Seed Nursery** market stand
+  - Original **EcoRise Seed Nursery** market stand
   - Original **Mossy Stone Spring Well** prop
-  - Original **White Oak**, **Paper Birch**, **Serviceberry**, and **Special Sanctuary Habitat Tree** sprites
-  - Original **Forest Guardian** avatar sprite and **Ranger Sage** forest-guide tutorial portrait
+  - Original **White Oak**, **Serviceberry**, **Evergreen Pine**, **Paper Birch**, **Woodland Undergrowth**, and **Mossy Fallen Log** sprites
   - Original **Eastern Box Turtle** (_Terrapene carolina_) and **Red Wolf** (_Canis rufus_) sprites
+- **Original 3D Rigged Guardian Models (`public/assets/guardian/models/guardian_girl.glb`, `public/assets/guardian/models/guardian_boy.glb`, `scripts/buildGuardianModels.mjs`)**:
+  - Original skeletal-rigged glTF 2.0 binary (`.glb`) Boy and Girl Forest Guardian models with 18-bone `Skeleton`/`SkinnedMesh` rigs and 6 skeletal animation clips (`idle`, `walk`, `run`, `plant`, `water`, `interact`), rendered via `src/game/characters/Guardian3DController.ts` with drop-in compatibility for future artist-sculpted `.glb` replacements.
 - **Procedural 2.5D Fallback & Dynamic Effects (`src/game/rendering/`)**:
-  - Original TypeScript/Phaser Graphics modules for ecological soil plots, split-rail fences, stumps, litter, water-drop icons, pooled ambient fireflies, falling leaves, soil puffs, water droplets, and touch ripples.
+  - Original TypeScript/Phaser Graphics modules for ecological soil plots, dense multi-layer progressive forest flora (`ForestEcosystemDecor.ts`), natural dynamic flowing water with cascades and reflections (`NaturalWaterSystem.ts`), split-rail fences, stumps, litter, water-drop icons, pooled ambient fireflies, falling leaves, soil puffs, water droplets, and touch ripples.
 
 ---
 

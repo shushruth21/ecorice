@@ -177,3 +177,17 @@ Explicitly out of scope for v1 to protect schedule, polish, and student-team fea
 | **RK-09** | Unclear art/audio licensing                            | Medium           | Medium   | Enforce CC0 / original-only policy tracked in `CREDITS.md` prior to commit.                                       |
 | **RK-10** | Real-time multiplayer & child-safety overhead          | High (if added)  | High     | Explicitly excluded from v1 (single-player only).                                                                 |
 | **RK-11** | Bugs discovered right before FLL tournament            | Medium           | High     | Automated Vitest tests from Phase 2; peer playtesting at Phase 3 and Phase 6; feature freeze before Phase 8.      |
+
+---
+
+## ADR-13 — EcoRise Batch 1 Architectural Unification, Rebranding & Persistence Hardening
+
+- **Date**: 2026-12-18
+- **Status**: Accepted & Implemented (`feature/ecorise-batch-1-unification`)
+- **Context**: Prior development produced two competing games in one repository: Classic Whispering Woods MVP (`/`) and Landscape Forest Guardian Preview (`?preview=guardian`), with duplicate stores, growth models, persistence formats, and 7 verified UI/state bugs.
+- **Decision**:
+  1. Rebrand the unified product to **EcoRise** (_"Grow Forests. Protect Wildlife. Restore Our Planet."_) with a Global Conservation Sanctuary direction.
+  2. Unify into ONE engine at `/`, combining the 2.5D 6-zone/60-space landscape Phaser world with a pure TypeScript timestamp-based offline growth simulation (`src/simulation/ecorise/`), Zod-validated world catalog (`src/content/data/ecoRiseWorld.ts`), and playable offline _Nature Trivia_.
+  3. Enforce strict Zod `.strict()` persistence (`ecorise_save_v1`), non-destructive backup & explicit user-choice legacy migration (`canopy_keepers_save_v1`, `canopy_keepers_guardian_preview_v2` — never silently merging both), and validated Save Export/Import.
+  4. Isolate Judge Demo Mode and all presentation shortcuts inside `EcoRiseInMemoryDemoRepository` (`2×` growth), strictly refusing shortcuts in normal player mode.
+  5. Cache static Phaser woodland terrain layers so 16fps animation ticks never redraw static scenery, and decompose monolithic UI/CSS into modular components and stylesheets.

@@ -1,5 +1,8 @@
 import { z } from 'zod';
-import type { ContentValidationResult } from './treeSpeciesSchema';
+
+export type ContentValidationResult<T> =
+  | { readonly ok: true; readonly data: T }
+  | { readonly ok: false; readonly errors: readonly string[] };
 
 /**
  * Runtime schema validation for offline Nature Trivia questions.

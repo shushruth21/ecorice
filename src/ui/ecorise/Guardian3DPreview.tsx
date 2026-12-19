@@ -55,6 +55,9 @@ export function Guardian3DPreview({
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const controllerRef = useRef<Guardian3DController | null>(null);
   const draggingRef = useRef(false);
+  const pointerDownRef = useRef(false);
+  const startXRef = useRef(0);
+  const startYRef = useRef(0);
   const lastXRef = useRef(0);
 
   const [fallbackMode, setFallbackMode] = useState(false);
@@ -154,20 +157,43 @@ export function Guardian3DPreview({
         style={{ width, height }}
         onPointerDown={(e) => {
           if (!interactiveRotate || fallbackMode) return;
-          draggingRef.current = true;
+          pointerDownRef.current = true;
+          draggingRef.current = false;
+          startXRef.current = e.clientX;
+          startYRef.current = e.clientY;
           lastXRef.current = e.clientX;
-          e.currentTarget.setPointerCapture(e.pointerId);
         }}
         onPointerMove={(e) => {
-          if (!draggingRef.current || !interactiveRotate) return;
+          if (!pointerDownRef.current || !interactiveRotate) return;
+          if (!draggingRef.current) {
+            const totalDx = Math.abs(e.clientX - startXRef.current);
+            const totalDy = Math.abs(e.clientY - startYRef.current);
+            // Allow vertical finger swipes on iPad/touch devices to scroll naturally
+            if (totalDy > 6 && totalDy > totalDx) {
+              pointerDownRef.current = false;
+              return;
+            }
+            if (totalDx > 5 && totalDx >= totalDy) {
+              draggingRef.current = true;
+              try {
+                e.currentTarget.setPointerCapture(e.pointerId);
+              } catch {
+                // Ignore if pointer capture is unavailable
+              }
+            } else {
+              return;
+            }
+          }
           const dx = e.clientX - lastXRef.current;
           lastXRef.current = e.clientX;
           controllerRef.current?.nudgeOrbitYaw(dx * 0.015);
         }}
         onPointerUp={() => {
+          pointerDownRef.current = false;
           draggingRef.current = false;
         }}
         onPointerCancel={() => {
+          pointerDownRef.current = false;
           draggingRef.current = false;
         }}
       >

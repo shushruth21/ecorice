@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   GUARDIAN_CHARACTER_PRESETS,
   GUARDIAN_CLOAK_COLORS,
@@ -39,6 +39,13 @@ export function GuardianOnboardingFlow() {
   const returnToEntry = useEcoRiseStore((s) => s.returnToEntry);
 
   const [step, setStep] = useState<OnboardingStep>(1);
+  const bodyScrollRef = useRef<HTMLElement | null>(null);
+
+  useEffect(() => {
+    if (bodyScrollRef.current) {
+      bodyScrollRef.current.scrollTop = 0;
+    }
+  }, [step]);
   const [selectedModel, setSelectedModel] = useState<GuardianCharacterModel>(
     initialAvatar.characterModel,
   );
@@ -109,6 +116,7 @@ export function GuardianOnboardingFlow() {
 
         {step === 1 && (
           <section
+            ref={bodyScrollRef}
             className="ecorise-onboarding-body"
             aria-labelledby="onboarding-choose-title"
             data-testid="onboarding-step-choose"
@@ -175,25 +183,12 @@ export function GuardianOnboardingFlow() {
                 );
               })}
             </div>
-
-            <div className="ecorise-onboarding-footer">
-              <button type="button" className="btn btn-ghost" onClick={returnToEntry}>
-                Back
-              </button>
-              <button
-                type="button"
-                className="btn btn-primary ecorise-onboarding-next-btn"
-                onClick={() => setStep(2)}
-                data-testid="onboarding-continue-to-customize-btn"
-              >
-                Continue to Customize →
-              </button>
-            </div>
           </section>
         )}
 
         {step === 2 && (
           <section
+            ref={bodyScrollRef}
             className="ecorise-onboarding-body"
             aria-labelledby="onboarding-customize-title"
             data-testid="onboarding-step-customize"
@@ -204,8 +199,8 @@ export function GuardianOnboardingFlow() {
                 Customize Your Guardian
               </h1>
               <p className="ecorise-onboarding-subtitle">
-                Drag to spin your 3D Guardian, test field animations, and personalize
-                hair, cloak, outfit, and gear.
+                Drag sideways to spin your 3D Guardian, scroll freely to pick hair, cloak,
+                outfit &amp; gear, and tap Review &amp; Enter Forest anytime.
               </p>
             </div>
 
@@ -236,30 +231,12 @@ export function GuardianOnboardingFlow() {
                 />
               </div>
             </div>
-
-            <div className="ecorise-onboarding-footer">
-              <button
-                type="button"
-                className="btn btn-secondary"
-                onClick={() => setStep(1)}
-                data-testid="onboarding-back-to-choose-btn"
-              >
-                ← Back to Choose
-              </button>
-              <button
-                type="button"
-                className="btn btn-primary ecorise-onboarding-next-btn"
-                onClick={() => setStep(3)}
-                data-testid="onboarding-continue-to-enter-btn"
-              >
-                Review &amp; Enter Forest →
-              </button>
-            </div>
           </section>
         )}
 
         {step === 3 && (
           <section
+            ref={bodyScrollRef}
             className="ecorise-onboarding-body"
             aria-labelledby="onboarding-enter-title"
             data-testid="onboarding-step-enter"
@@ -312,8 +289,49 @@ export function GuardianOnboardingFlow() {
                 </dl>
               </div>
             </div>
+          </section>
+        )}
 
-            <div className="ecorise-onboarding-footer">
+        <footer className="ecorise-onboarding-footer" data-testid="onboarding-footer">
+          {step === 1 && (
+            <>
+              <button type="button" className="btn btn-ghost" onClick={returnToEntry}>
+                Back
+              </button>
+              <button
+                type="button"
+                className="btn btn-primary ecorise-onboarding-next-btn"
+                onClick={() => setStep(2)}
+                data-testid="onboarding-continue-to-customize-btn"
+              >
+                Continue to Customize →
+              </button>
+            </>
+          )}
+
+          {step === 2 && (
+            <>
+              <button
+                type="button"
+                className="btn btn-secondary"
+                onClick={() => setStep(1)}
+                data-testid="onboarding-back-to-choose-btn"
+              >
+                ← Back to Choose
+              </button>
+              <button
+                type="button"
+                className="btn btn-primary ecorise-onboarding-next-btn"
+                onClick={() => setStep(3)}
+                data-testid="onboarding-continue-to-enter-btn"
+              >
+                Review &amp; Enter Forest →
+              </button>
+            </>
+          )}
+
+          {step === 3 && (
+            <>
               <button
                 type="button"
                 className="btn btn-secondary"
@@ -330,9 +348,9 @@ export function GuardianOnboardingFlow() {
               >
                 Enter Whispering Woods
               </button>
-            </div>
-          </section>
-        )}
+            </>
+          )}
+        </footer>
       </div>
     </div>
   );

@@ -117,7 +117,7 @@ export const GUARDIAN_HAIR_COLORS: ReadonlyArray<{
   readonly cssHex: string;
 }> = [
   { id: 'espresso', label: 'Dark Bark', fillHex: 0x2e211b, cssHex: '#2e211b' },
-  { id: 'chestnut', label: 'Chestnut', fillHex: 0x5c3a25, cssHex: '#5c3a25' },
+  { id: 'chestnut', label: 'Dark Chocolate', fillHex: 0x54321e, cssHex: '#54321e' },
   { id: 'auburn', label: 'Autumn Copper', fillHex: 0x9b4522, cssHex: '#9b4522' },
   { id: 'golden', label: 'Sunlit Honey', fillHex: 0xc99642, cssHex: '#c99642' },
   { id: 'midnight', label: 'Raven Night', fillHex: 0x1b202b, cssHex: '#1b202b' },
@@ -273,13 +273,13 @@ export const GUARDIAN_CHARACTER_PRESETS: readonly GuardianCharacterPreset[] = [
     displayName: 'Rowan',
     title: 'Boy Forest Guardian',
     description:
-      'Resourceful grove keeper with tousled dark-brown hair, hooded moss cloak, and a gnarled forest staff with an emerald crystal.',
-    signatureGearLabel: 'Emerald Forest Staff',
+      'Resourceful grove keeper with thick wavy dark-chocolate hair, weathered forest-moss cloak, ranger utility belt, and a gnarled wooden staff.',
+    signatureGearLabel: 'Wooden Ranger Staff',
     modelPath: '/assets/guardian/models/guardian_boy.glb',
     defaultAvatar: {
       characterModel: 'boy',
       name: 'Rowan',
-      skinTone: 'golden_tan',
+      skinTone: 'warm_peach',
       hairstyle: 'wavy_bob',
       hairColor: 'chestnut',
       cloakColor: 'forest_moss',

@@ -2,6 +2,32 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 
+// Node.js shims so GLTFLoader can parse embedded PNG images without a browser DOM
+if (typeof globalThis.self === 'undefined') {
+  globalThis.self = globalThis;
+}
+if (typeof globalThis.createImageBitmap === 'undefined') {
+  globalThis.createImageBitmap = async (blob) => {
+    const ab = await blob.arrayBuffer();
+    const bytes = new Uint8Array(ab);
+    // Verify valid PNG magic header (89 50 4E 47)
+    if (
+      bytes.length < 24 ||
+      bytes[0] !== 0x89 ||
+      bytes[1] !== 0x50 ||
+      bytes[2] !== 0x4e ||
+      bytes[3] !== 0x47
+    ) {
+      throw new Error('Embedded GLB image is not a valid PNG binary!');
+    }
+    const view = new DataView(ab);
+    return {
+      width: view.getUint32(16, false),
+      height: view.getUint32(20, false),
+    };
+  };
+}
+
 const EXPECTED_CLIPS = ['idle', 'walk', 'run', 'plant', 'water', 'interact'];
 const EXPECTED_MATERIALS = [
   'mat_skin',
@@ -41,6 +67,16 @@ async function verifyModel(filename, requireQuiver) {
   const version = buf.readUInt32LE(4);
   if (magic !== 'glTF' || version !== 2) {
     throw new Error(`Invalid binary glTF header in ${filename}: ${magic} v${version}`);
+  }
+
+  // Parse embedded glTF JSON chunk directly to verify embedded PBR PNG textures
+  const jsonChunkLength = buf.readUInt32LE(12);
+  const gltfJson = JSON.parse(buf.toString('utf8', 20, 20 + jsonChunkLength));
+  const embeddedImages = Array.isArray(gltfJson.images) ? gltfJson.images.length : 0;
+  if (embeddedImages < 5) {
+    throw new Error(
+      `${filename}: expected >=5 embedded PBR PNG images, got ${embeddedImages}`,
+    );
   }
 
   const loader = new GLTFLoader();
@@ -112,7 +148,7 @@ async function verifyModel(filename, requireQuiver) {
   }
 
   console.log(
-    `OK ${filename}: ${buf.length} bytes, ${info.bones} bones, ${info.skinned} SkinnedMeshes, headInvY=${info.headInverseY.toFixed(2)}, modularGroups=${EXPECTED_MODULAR_GROUPS.length}${requireQuiver ? '+quiver' : ''}, clips=[${info.clips.join(', ')}]`,
+    `OK ${filename}: ${buf.length} bytes, ${info.bones} bones, ${info.skinned} SkinnedMeshes, headInvY=${info.headInverseY.toFixed(2)}, embeddedTextures=${embeddedImages}, modularGroups=${EXPECTED_MODULAR_GROUPS.length}${requireQuiver ? '+quiver' : ''}, clips=[${info.clips.join(', ')}]`,
   );
 }
 

@@ -13,6 +13,7 @@ import { useEcoRiseStore } from '../../store/ecoRiseStore';
 import { EcoRiseLogo } from './EcoRiseLogo';
 import { Guardian3DPreview } from './Guardian3DPreview';
 import { GuardianCustomizerControls } from './GuardianCustomizerControls';
+import { ScrollAssistBar } from './ScrollAssistBar';
 
 function systemPrefersReducedMotion(): boolean {
   if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
@@ -40,10 +41,14 @@ export function GuardianOnboardingFlow() {
 
   const [step, setStep] = useState<OnboardingStep>(1);
   const bodyScrollRef = useRef<HTMLElement | null>(null);
+  const customizeControlsScrollRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     if (bodyScrollRef.current) {
       bodyScrollRef.current.scrollTop = 0;
+    }
+    if (customizeControlsScrollRef.current) {
+      customizeControlsScrollRef.current.scrollTop = 0;
     }
   }, [step]);
   const [selectedModel, setSelectedModel] = useState<GuardianCharacterModel>(
@@ -117,9 +122,10 @@ export function GuardianOnboardingFlow() {
         {step === 1 && (
           <section
             ref={bodyScrollRef}
-            className="ecorise-onboarding-body"
+            className="ecorise-onboarding-body ecorise-scrollable"
             aria-labelledby="onboarding-choose-title"
             data-testid="onboarding-step-choose"
+            tabIndex={0}
           >
             <div className="ecorise-onboarding-intro">
               <span className="ecorise-modal-eyebrow">Step 1 of 3</span>
@@ -189,7 +195,7 @@ export function GuardianOnboardingFlow() {
         {step === 2 && (
           <section
             ref={bodyScrollRef}
-            className="ecorise-onboarding-body"
+            className="ecorise-onboarding-body ecorise-onboarding-body-split ecorise-scrollable"
             aria-labelledby="onboarding-customize-title"
             data-testid="onboarding-step-customize"
           >
@@ -199,8 +205,8 @@ export function GuardianOnboardingFlow() {
                 Customize Your Guardian
               </h1>
               <p className="ecorise-onboarding-subtitle">
-                Drag sideways to spin your 3D Guardian, scroll freely to pick hair, cloak,
-                outfit &amp; gear, and tap Review &amp; Enter Forest anytime.
+                Spin your 3D Guardian, scroll or tap below to browse hair, cloak, outfit
+                &amp; gear, and tap Review &amp; Enter Forest anytime.
               </p>
             </div>
 
@@ -208,8 +214,8 @@ export function GuardianOnboardingFlow() {
               <div className="ecorise-customize-stage-col">
                 <Guardian3DPreview
                   avatar={draft}
-                  width={260}
-                  height={300}
+                  width={245}
+                  height={275}
                   interactiveRotate
                   reducedMotion={reducedMotion}
                   showClipControls
@@ -221,13 +227,29 @@ export function GuardianOnboardingFlow() {
                 </div>
               </div>
 
-              <div className="ecorise-customize-controls-col">
-                <GuardianCustomizerControls
-                  draft={draft}
-                  onChange={(next) => {
-                    setDraft(next);
-                    setSelectedModel(next.characterModel);
-                  }}
+              <div className="ecorise-customize-controls-wrap">
+                <div
+                  ref={customizeControlsScrollRef}
+                  className="ecorise-customize-controls-col ecorise-scrollable"
+                  role="region"
+                  aria-label="Guardian customization options"
+                  tabIndex={0}
+                  data-testid="customize-options-scroll"
+                >
+                  <GuardianCustomizerControls
+                    draft={draft}
+                    onChange={(next) => {
+                      setDraft(next);
+                      setSelectedModel(next.characterModel);
+                    }}
+                  />
+                </div>
+                <ScrollAssistBar
+                  scrollRef={customizeControlsScrollRef}
+                  label="Scroll customization options"
+                  upLabel="Previous Options"
+                  downLabel="More Options"
+                  reducedMotion={reducedMotion}
                 />
               </div>
             </div>
@@ -237,9 +259,10 @@ export function GuardianOnboardingFlow() {
         {step === 3 && (
           <section
             ref={bodyScrollRef}
-            className="ecorise-onboarding-body"
+            className="ecorise-onboarding-body ecorise-scrollable"
             aria-labelledby="onboarding-enter-title"
             data-testid="onboarding-step-enter"
+            tabIndex={0}
           >
             <div className="ecorise-onboarding-intro">
               <span className="ecorise-modal-eyebrow">

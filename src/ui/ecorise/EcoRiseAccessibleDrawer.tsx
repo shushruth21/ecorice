@@ -1,9 +1,11 @@
+import { useRef } from 'react';
 import { loadEcoRiseWorldCatalog } from '../../content/data/ecoRiseWorld';
 import {
   ECORISE_STAGE_NAMES,
   type EcoRiseDerivedMetrics,
 } from '../../simulation/ecorise';
 import { useEcoRiseStore } from '../../store/ecoRiseStore';
+import { ScrollAssistBar } from './ScrollAssistBar';
 
 export interface EcoRiseAccessibleDrawerProps {
   readonly metrics: EcoRiseDerivedMetrics;
@@ -30,6 +32,8 @@ export function EcoRiseAccessibleDrawer({ metrics }: EcoRiseAccessibleDrawerProp
   const plantInSpace = useEcoRiseStore((s) => s.plantInSpace);
   const waterSpace = useEcoRiseStore((s) => s.waterSpace);
   const openModal = useEcoRiseStore((s) => s.openModal);
+  const reducedMotionOverride = useEcoRiseStore((s) => s.reducedMotionOverride);
+  const listScrollRef = useRef<HTMLUListElement | null>(null);
 
   if (!isOpen) return null;
 
@@ -81,7 +85,12 @@ export function EcoRiseAccessibleDrawer({ metrics }: EcoRiseAccessibleDrawerProp
         ))}
       </div>
 
-      <ul className="ecorise-drawer-list">
+      <ul
+        ref={listScrollRef}
+        className="ecorise-drawer-list ecorise-scrollable"
+        tabIndex={0}
+        aria-label="Forest spaces in active zone"
+      >
         {zoneSpaces.map((space) => {
           const tree = plantedBySpaceId.get(space.id);
           const isCleared = clearedSet.has(space.id);
@@ -170,6 +179,14 @@ export function EcoRiseAccessibleDrawer({ metrics }: EcoRiseAccessibleDrawerProp
           );
         })}
       </ul>
+
+      <ScrollAssistBar
+        scrollRef={listScrollRef}
+        label="Scroll forest spaces"
+        upLabel="Up"
+        downLabel="More Spaces"
+        reducedMotion={reducedMotionOverride === true}
+      />
     </aside>
   );
 }

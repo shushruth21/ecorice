@@ -259,9 +259,35 @@ export function Guardian3DPreview({
         )}
 
         {interactiveRotate && !fallbackMode && (
-          <span className="ecorise-3d-hint" aria-hidden="true">
-            ↔ Drag to rotate 3D
-          </span>
+          <div className="ecorise-3d-rotate-controls">
+            <button
+              type="button"
+              className="ecorise-3d-rotate-btn"
+              aria-label="Rotate Guardian left"
+              onClick={(e) => {
+                e.stopPropagation();
+                controllerRef.current?.nudgeOrbitYaw(-0.55);
+              }}
+              data-testid={`${testId}-rotate-left`}
+            >
+              ↺
+            </button>
+            <span className="ecorise-3d-hint" aria-hidden="true">
+              Spin 3D
+            </span>
+            <button
+              type="button"
+              className="ecorise-3d-rotate-btn"
+              aria-label="Rotate Guardian right"
+              onClick={(e) => {
+                e.stopPropagation();
+                controllerRef.current?.nudgeOrbitYaw(0.55);
+              }}
+              data-testid={`${testId}-rotate-right`}
+            >
+              ↻
+            </button>
+          </div>
         )}
       </div>
 

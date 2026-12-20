@@ -41,7 +41,8 @@ body,
   padding: 0;
   width: 100%;
   height: 100%;
-  overflow: hidden;
+  min-height: 100%;
+  min-height: 100dvh;
   font-family:
     'Nunito',
     'Plus Jakarta Sans',
@@ -53,6 +54,37 @@ body,
   color: var(--eco-ink-900);
   background: var(--eco-forest-900);
   -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Visible, high-contrast cross-device scrollbars for iPadOS, macOS, Windows & Android */
+.ecorise-scrollable {
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-y: contain;
+  touch-action: pan-y;
+  scrollbar-width: thin;
+  scrollbar-color: #2d6a4f #e7decb;
+}
+
+.ecorise-scrollable::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+.ecorise-scrollable::-webkit-scrollbar-track {
+  background: #ece5d5;
+  border-radius: 999px;
+}
+
+.ecorise-scrollable::-webkit-scrollbar-thumb {
+  background: #2d6a4f;
+  border-radius: 999px;
+  border: 2px solid #ece5d5;
+}
+
+.ecorise-scrollable::-webkit-scrollbar-thumb:hover {
+  background: #1b4332;
 }
 
 button,

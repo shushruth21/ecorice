@@ -4,6 +4,7 @@ import { useEcoRiseStore } from '../../../store/ecoRiseStore';
 import { useDialogAccessibility } from '../../hooks/useDialogAccessibility';
 import { Guardian3DPreview } from '../Guardian3DPreview';
 import { GuardianCustomizerControls } from '../GuardianCustomizerControls';
+import { ScrollAssistBar } from '../ScrollAssistBar';
 
 function systemPrefersReducedMotion(): boolean {
   if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
@@ -30,10 +31,17 @@ export function GuardianAvatarModal({ isOpen, onClose }: GuardianAvatarModalProp
   const [draft, setDraft] = useState<GuardianAvatarConfig>(savedAvatar);
   const dialogRef = useRef<HTMLDivElement | null>(null);
   const closeBtnRef = useRef<HTMLButtonElement | null>(null);
+  const controlsScrollRef = useRef<HTMLDivElement | null>(null);
+
+  const reducedMotion =
+    reducedMotionOverride !== null ? reducedMotionOverride : systemPrefersReducedMotion();
 
   useEffect(() => {
     if (isOpen) {
       setDraft(savedAvatar);
+      if (controlsScrollRef.current) {
+        controlsScrollRef.current.scrollTop = 0;
+      }
     }
   }, [isOpen, savedAvatar]);
 
@@ -74,24 +82,37 @@ export function GuardianAvatarModal({ isOpen, onClose }: GuardianAvatarModalProp
           </button>
         </div>
 
-        <div className="ecorise-modal-body ecorise-customize-split">
-          <div className="ecorise-customize-stage-col">
-            <Guardian3DPreview
-              avatar={draft}
-              width={235}
-              height={270}
-              interactiveRotate
-              reducedMotion={
-                reducedMotionOverride !== null
-                  ? reducedMotionOverride
-                  : systemPrefersReducedMotion()
-              }
-              showClipControls
-              testId="modal-3d-preview"
-            />
-          </div>
-          <div className="ecorise-customize-controls-col">
-            <GuardianCustomizerControls draft={draft} onChange={setDraft} />
+        <div className="ecorise-modal-body ecorise-modal-body-split ecorise-scrollable">
+          <div className="ecorise-customize-split">
+            <div className="ecorise-customize-stage-col">
+              <Guardian3DPreview
+                avatar={draft}
+                width={230}
+                height={260}
+                interactiveRotate
+                reducedMotion={reducedMotion}
+                showClipControls
+                testId="modal-3d-preview"
+              />
+            </div>
+            <div className="ecorise-customize-controls-wrap">
+              <div
+                ref={controlsScrollRef}
+                className="ecorise-customize-controls-col ecorise-scrollable"
+                role="region"
+                aria-label="Guardian customization options"
+                tabIndex={0}
+              >
+                <GuardianCustomizerControls draft={draft} onChange={setDraft} />
+              </div>
+              <ScrollAssistBar
+                scrollRef={controlsScrollRef}
+                label="Scroll customization options"
+                upLabel="Previous Options"
+                downLabel="More Options"
+                reducedMotion={reducedMotion}
+              />
+            </div>
           </div>
         </div>
 

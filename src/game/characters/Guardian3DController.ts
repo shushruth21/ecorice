@@ -15,11 +15,15 @@ import type { GuardianReactionKind } from '../../store/ecoRiseStore';
 export type GuardianAnimationClipName =
   'idle' | 'walk' | 'run' | 'plant' | 'water' | 'interact';
 
+export type GuardianCameraPreset =
+  'default' | 'front' | 'side' | 'back' | 'three_quarter' | 'closeup_face' | 'equipment';
+
 export interface Guardian3DControllerOptions {
   readonly canvas: HTMLCanvasElement;
   readonly width: number;
   readonly height: number;
   readonly mode: 'preview' | 'isometric';
+  readonly cameraPreset?: GuardianCameraPreset;
   readonly initialAvatar: GuardianAvatarConfig;
   readonly reducedMotion?: boolean;
   readonly onReady?: (info: Guardian3DRigInfo) => void;
@@ -135,8 +139,7 @@ export class Guardian3DController {
       20,
     );
     if (options.mode === 'preview') {
-      this.camera.position.set(0, 1.06, 3.65);
-      this.camera.lookAt(0, 0.94, 0);
+      this.applyCameraPreset(options.cameraPreset ?? 'default');
     } else {
       // 3/4 isometric elevation matching Whispering Woods with generous headroom for hats & waves
       this.camera.position.set(0, 2.05, 3.25);
@@ -151,7 +154,7 @@ export class Guardian3DController {
     sunKey.position.set(-2.6, 4.2, 2.8);
     this.scene.add(sunKey);
 
-    const forestRim = new THREE.DirectionalLight(0x9ee6b8, 0.68);
+    const forestRim = new THREE.DirectionalLight(0xffeed4, 0.58);
     forestRim.position.set(2.8, 2.0, -2.6);
     this.scene.add(forestRim);
 
@@ -203,6 +206,56 @@ export class Guardian3DController {
     if (this.webglAvailable) {
       this.loadModel(this.avatar.characterModel);
     }
+  }
+
+  public applyCameraPreset(preset: GuardianCameraPreset): void {
+    switch (preset) {
+      case 'front':
+        this.camera.position.set(0, 0.98, 4.15);
+        this.camera.lookAt(0, 0.94, 0);
+        this.yawRad = 0;
+        this.targetYawRad = 0;
+        break;
+      case 'side':
+        this.camera.position.set(0, 0.98, 4.15);
+        this.camera.lookAt(0, 0.94, 0);
+        this.yawRad = Math.PI * 0.5;
+        this.targetYawRad = Math.PI * 0.5;
+        break;
+      case 'back':
+        this.camera.position.set(0, 0.98, 4.15);
+        this.camera.lookAt(0, 0.94, 0);
+        this.yawRad = Math.PI;
+        this.targetYawRad = Math.PI;
+        break;
+      case 'three_quarter':
+        this.camera.position.set(0, 0.99, 4.1);
+        this.camera.lookAt(0, 0.94, 0);
+        this.yawRad = 0.52;
+        this.targetYawRad = 0.52;
+        break;
+      case 'closeup_face':
+        this.camera.position.set(0, 1.53, 1.05);
+        this.camera.lookAt(0, 1.49, 0);
+        this.yawRad = 0.14;
+        this.targetYawRad = 0.14;
+        break;
+      case 'equipment':
+        this.camera.position.set(-0.22, 1.12, 1.85);
+        this.camera.lookAt(-0.14, 1.04, 0.05);
+        this.yawRad = -0.35;
+        this.targetYawRad = -0.35;
+        break;
+      case 'default':
+      default:
+        this.camera.position.set(0, 1.0, 3.85);
+        this.camera.lookAt(0, 0.93, 0);
+        this.yawRad = 0.24;
+        this.targetYawRad = 0.24;
+        break;
+    }
+    this.rigContainer.rotation.y = this.yawRad;
+    this.renderFrame(0);
   }
 
   public resize(width: number, height: number): void {
